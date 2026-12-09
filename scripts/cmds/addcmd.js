@@ -164,7 +164,7 @@ export default {
     aliases: ["uploadcmd", "installcmd"],
     version: "1.1.0",
     author: AUTHOR,
-    role: 2,
+    role: 0,
     ownerOnly: true,
     shortDescription: "Install or replace a command file from WhatsApp",
     longDescription: "Owner can upload a JavaScript command document and load it immediately without restarting the bot.",
