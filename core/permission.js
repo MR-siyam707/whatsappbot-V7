@@ -109,7 +109,7 @@ export async function checkPermission(context, commandConfig = {}) {
         ? "GROUP_ADMIN"
         : "USER";
 
-  const whitelist = await getWhitelist();
+  const whitelist = await readWhitelist();
 
   const whitelisted =
     isWhitelisted(...identities) ||
