@@ -70,6 +70,16 @@ export default {
 
     if (action === "list" || action === "-l") {
       const entries = await readOperatorEntries();
+      let enriched = false;
+      for (const entry of entries) {
+        const resolved = await resolveWhatsAppIdentities(sock, jid, isGroup, entry.id);
+        const aliases = [...new Set([...entry.aliases, ...resolved])];
+        if (aliases.length !== entry.aliases.length) {
+          entry.aliases = aliases;
+          enriched = true;
+        }
+      }
+      if (enriched) await writeOperatorEntries(entries);
       if (!entries.length) {
         return reply("» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n───────────────\n» ❌ 𝗡𝗢 𝗢𝗣𝗘𝗥𝗔𝗧𝗢𝗥𝗦 𝗙𝗢𝗨𝗡𝗗 📭\n───────────────\n» 🧚‍♀️𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧");
       }
