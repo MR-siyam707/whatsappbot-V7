@@ -149,14 +149,6 @@ ${config.longDescription || "No description"}
       String(a.config.name).localeCompare(String(b.config.name))
     );
 
-    const visibleCommands = (
-      selectedCategory
-        ? uniqueCommands.filter(cmd => cleanCategory(cmd.config.category) === selectedCategory)
-        : uniqueCommands
-    ).sort((a, b) =>
-      String(a.config.name).localeCompare(String(b.config.name))
-    );
-
     let msg =
 `┏━━━━━━━━━━━━━━━━━━┓
        📜 𝐂𝐌𝐃 𝐇𝐔𝐁
@@ -164,13 +156,13 @@ ${config.longDescription || "No description"}
 
 🔧 Prefix : ${prefix}
 📊 Total Commands : ${visibleCommands.length}
-${selectedCategory ? "📂 Category : " + selectedCategory.toUpperCase() + "\\n" : ""}
+${selectedCategory ? "📂 Category : " + selectedCategory.toUpperCase() + "\n" : ""}
 ━━━━━━━━━━━━━━━━━━
 
 `;
 
     visibleCommands.forEach((cmd, index) => {
-      msg += `${String(index + 1).padStart(2, "0")}. ➥ ${fancyFont(cmd.config.name)}\\n`;
+      msg += `${String(index + 1).padStart(2, "0")}. ➥ ${fancyFont(cmd.config.name)}\n`;
     });
 
     msg +=
