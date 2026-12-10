@@ -316,7 +316,7 @@ export async function installFileFromWhatsApp(context) {
   );
   const validationPath = path.join(
     target.directory,
-    `.fileinstall-check-${randomUUID()}.js`
+    `.fileinstall-check-${randomUUID()}.mjs`
   );
 
   try {
