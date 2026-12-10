@@ -21,7 +21,7 @@ const logger = createLogger();
 let currentSocket = null;
 let reconnectTimer = null;
 let reconnectAttempts = 0;
-let authResetAfterLogout = false;
+let authResetCount = 0;
 let isStopping = false;
 let isStarting = false;
 
@@ -69,7 +69,7 @@ async function startBot() {
 
       if (connection === "open") {
         reconnectAttempts = 0;
-        authResetAfterLogout = false;
+        authResetCount = 0;
 
         logger.success("WhatsApp connected successfully");
         logger.success(CONFIG.BOT_NAME);
@@ -92,15 +92,7 @@ async function startBot() {
             "WhatsApp rejected the saved session. Preparing a clean relink."
           );
 
-          if (authResetAfterLogout) {
-            logger.error(
-              "A fresh session was also rejected. Stopping to prevent a reconnect loop."
-            );
-            isStopping = true;
-            return;
-          }
-
-          authResetAfterLogout = true;
+          authResetCount++;
 
           try {
             const backupDir = `${CONFIG.SESSION_DIR}.rejected-${Date.now()}`;
@@ -118,8 +110,9 @@ async function startBot() {
             } else {
               await fs.ensureDir(CONFIG.SESSION_DIR);
             }
+
             logger.warn(
-              "Starting with a clean WhatsApp session to generate a fresh pairing code."
+              `Rejected WhatsApp session reset (consecutive authentication failures: ${authResetCount}). A new pairing attempt will be made after reconnect.`
             );
             scheduleReconnect();
           } catch (error) {
@@ -127,7 +120,7 @@ async function startBot() {
               "Could not safely reset the rejected WhatsApp session.",
               error
             );
-            isStopping = true;
+            scheduleReconnect();
           }
 
           return;
