@@ -1,14 +1,36 @@
-import { createCanvas } from "@napi-rs/canvas";
+import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import os from "node:os";
+import { existsSync } from "node:fs";
 import { AUTHOR } from "../../config.js";
 
 const LOCKED_AUTHOR = AUTHOR || "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦";
-let FONT_FAMILY = "sans-serif";
+let FONT_FAMILY = "Arial";
 
-// Railway containers may not include fontconfig/fc-match.
-// The canvas renderer's built-in sans-serif fallback keeps the status card working.
+// Register a real font when the runtime image provides one. Minimal Railway
+// containers often have no fontconfig default, which can leave canvas text blank.
 const setupFonts = () => {
-    FONT_FAMILY = "sans-serif";
+    const candidates = [
+        ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "DejaVu Sans"],
+        ["/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf", "Liberation Sans"],
+        ["/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", "Liberation Sans"],
+        ["/usr/share/fonts/truetype/freefont/FreeSans.ttf", "FreeSans"]
+    ];
+
+    for (const [fontPath, family] of candidates) {
+        try {
+            if (existsSync(fontPath) && GlobalFonts.registerFromPath(fontPath, family)) {
+                FONT_FAMILY = family;
+                console.info("[UPTIME] Registered canvas font:", family);
+                return;
+            }
+        } catch (error) {
+            console.warn("[UPTIME] Font registration skipped:", error.message);
+        }
+    }
+
+    // Explicitly choose a standard family as the final native-canvas fallback.
+    FONT_FAMILY = "Arial";
+    console.warn("[UPTIME] No system font file found; using canvas Arial fallback.");
 };
 
 setupFonts();
@@ -28,11 +50,15 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 function drawText(ctx, text, fontSize, color, x, y, align = "left", bold = true) {
-    ctx.font = `${bold ? "bold" : "normal"} ${fontSize}px ${FONT_FAMILY}`;
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+    ctx.font = `${bold ? "700" : "400"} ${fontSize}px "${FONT_FAMILY}"`;
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.textBaseline = "alphabetic";
     ctx.fillText(String(text), x, y);
+    ctx.restore();
 }
 
 function formatUptime(seconds) {
