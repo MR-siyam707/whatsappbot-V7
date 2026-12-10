@@ -1,12 +1,11 @@
-
-import { AUTHOR } from "../../config.js";
+import { AUTHOR, normalizeWhatsAppId } from "../../config.js";
 import { updateGroup } from "../../database/groups.js";
 
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 
 const SOURCE_AUTHOR = "亗 SIYAM HASAN";
 
-// Panel message ID -> authorized owner and group list
+// Panel message ID -> authorized owner identities and group list.
 const pendingPanels = new Map();
 
 function getContextInfo(message) {
@@ -23,134 +22,153 @@ function getContextInfo(message) {
 	);
 }
 
-function getGroupJid(group) {
-	return group?.id || group?.jid || null;
+function getGroupJid(group, fallback = null) {
+	return group?.id || group?.jid || fallback || null;
+}
+
+function normalizeIdentity(value) {
+	return normalizeWhatsAppId(value) || String(value || "").trim();
+}
+
+function getIdentities(...values) {
+	return [...new Set(values.flat().filter(Boolean).map(normalizeIdentity))];
+}
+
+function hasPanelAccess(panel, ...identities) {
+	const allowed = new Set(panel.authorIds || []);
+	return getIdentities(identities).some(id => allowed.has(id));
+}
+
+function clean(value, max = 100) {
+	return String(value || "").replace(/[\r\n]/g, " ").slice(0, max);
+}
+
+function getAddTarget(senderJid, senderAltJid) {
+	const candidates = [senderAltJid, senderJid].filter(Boolean);
+	return candidates.find(id => String(id).endsWith("@s.whatsapp.net")) ||
+		candidates.find(id => String(id).includes("@")) ||
+		candidates[0] ||
+		null;
 }
 
 export default {
 	config: {
 		name: "allgroup",
 		aliases: ["allgc"],
-		version: "2.0-wa",
+		version: "2.1-wa",
 		role: 2,
 		author: AUTHOR,
 		sourceAuthor: SOURCE_AUTHOR,
 		description: "Premium All Group Panel",
 		category: "admin",
 		countDown: 5,
-		guide: "allgroup"
+		guide: "allgroup — then reply: out 1 | add 1 | ban 1"
 	},
 
 	onStart: async function ({
 		sock,
 		message,
 		jid,
+		senderJid,
+		senderUid,
+		senderAltJid,
 		permission,
 		reply
 	}) {
 		try {
 			if (this.config?.author !== AUTHOR) {
-				return reply(
-					"⛔ This file is locked!\nAuthor change detected."
-				);
+				return reply("⛔ This file is locked!\nAuthor change detected.");
 			}
 
-			if ((permission?.roleLevel ?? 0) < 2) {
-				return reply("⛔ এই প্যানেলটি শুধু বট Owner ব্যবহার করতে পারবেন!");
+			if (!permission?.owner && (permission?.roleLevel ?? 0) < 2) {
+				return reply("⛔ এই প্যানেলটি শুধু বট Owner/Admin ব্যবহার করতে পারবেন!");
 			}
 
 			const result = await sock.groupFetchAllParticipating();
-			const list = Object.values(result || {});
-
-			if (!list.length) {
-				return reply("❌ Failed to fetch group list.");
-			}
-
-			const groups = list.filter(group => {
-				const groupJid = getGroupJid(group);
-				return groupJid && groupJid !== jid;
-			});
+			const groups = Object.entries(result || {})
+				.map(([key, group]) => ({
+					...group,
+					id: getGroupJid(group, key)
+				}))
+				.filter(group => group.id && group.id !== jid);
 
 			if (!groups.length) {
-				return reply("❌ Bot is not added in any other group.");
+				return reply("❌ বট বর্তমানে অন্য কোনো WhatsApp গ্রুপে যুক্ত নেই।");
 			}
 
-			let msg = `╔𝐑𝐎𝐘𝐀𝐋 𝐆𝐑𝐎𝐔𝐏 𝐏𝐀𝐍𝐄𝐋╗
-┃
-┃ 🌟 𝐀𝐋𝐋 𝐆𝐑𝐎𝐔𝐏 𝐋𝐈𝐒𝐓 🌟
-┃         👑 𝗕𝗢𝗧 𝗢𝗪𝗡𝗘𝗥 👑
-┃
-┃       👑 𝆠፝𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑
-┃
-╠═══════════════╣
-`;
+			const lines = [];
+			const groupData = [];
 
-			const saveGroup = [];
+			for (const group of groups) {
+				const groupJid = group.id;
+				const name = clean(group.subject || "Unnamed Group", 120);
+				const members = Array.isArray(group.participants)
+					? group.participants.length
+					: 0;
 
-			for (let i = 0; i < groups.length; i++) {
-				const group = groups[i];
-				const groupJid = getGroupJid(group);
-				const name = group.subject || "Unnamed Group";
-				const members = group.participants?.length || 0;
-
-				msg += `┃ 💎 ${i + 1} ➤ ${name}
-┃ 🆔 𝐆𝐂 𝐈𝐃 ➤ ${groupJid}
-┃ 👥 𝐌𝐄𝐌𝐁𝐄𝐑 ➤ ${members}
-┃
-`;
-
-				saveGroup.push(groupJid);
+				groupData.push(groupJid);
+				lines.push(
+					"┃ 💎 " + groupData.length + " ➤ " + name +
+					"\n┃ 🆔 𝐆𝐂 𝐈𝐃 ➤ " + groupJid +
+					"\n┃ 👥 𝐌𝐄𝐌𝐁𝐄𝐑 ➤ " + members +
+					"\n┃"
+				);
 			}
 
-			msg += `╠══════════════╣
-┃  𝐑𝐄𝐏𝐋𝐘 𝐂𝐎𝐍𝐓𝐑𝐎𝐋 𝐏𝐀𝐍𝐄𝐋
-┃
-┃ 🚪 out 1
-┃ ➤ Leave Selected Group
-┃
-┃ ➕ add 2
-┃ ➤ Add Yourself In Group
-┃
-┃ 🚫 ban 3
-┃ ➤ Ban & Auto Leave Group
-┃
-┃  ═══════════════╣
-┃ 🤖 𝐁𝐎𝐓   ➤  𝗡𝗜𝗝𝗛𝗨𝗠 𝗕𝗢𝗧
-┃ 👑 𝐎𝐖𝐍𝐄𝐑
-┃  ☠️  ➤  𝆠፝𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍
-┃ 💠 𝐏𝐑𝐄𝐅𝐈𝐗 ➤ 【,】
-┃
-╚  👑 𝗡𝗜𝗝𝗛𝗨𝗠 𝗕𝗢𝗧👑 ╝`;
+			const text =
+				"╔𝐑𝐎𝐘𝐀𝐋 𝐆𝐑𝐎𝐔𝐏 𝐏𝐀𝐍𝐄𝐋╗\n" +
+				"┃\n" +
+				"┃ 🌟 𝐀𝐋𝐋 𝐆𝐑𝐎𝐔𝐏 𝐋𝐈𝐒𝐓 🌟\n" +
+				"┃         👑 𝗕𝗢𝗧 𝗢𝗪𝗡𝗘𝗥 👑\n" +
+				"┃\n" +
+				"┃       👑 𝆠፝𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n" +
+				"┃\n" +
+				"╠═══════════════╣\n" +
+				lines.join("\n") +
+				"\n╠══════════════╣\n" +
+				"┃  𝐑𝐄𝐏𝐋𝐘 𝐂𝐎𝐍𝐓𝐑𝐎𝐋 𝐏𝐀𝐍𝐄𝐋\n" +
+				"┃\n" +
+				"┃ 🚪 out 1  — নির্বাচিত গ্রুপ থেকে বট বের হবে\n" +
+				"┃ ➕ add 2  — নিজেকে গ্রুপে যুক্ত করার চেষ্টা / Invite Link\n" +
+				"┃ 🚫 ban 3  — গ্রুপ Ban করে বট বের হবে\n" +
+				"┃\n" +
+				"┃ ⚠️ শুধু Owner/Admin এই তালিকা নিয়ন্ত্রণ করতে পারবেন\n" +
+				"╚══════════════════════╝";
 
 			const sent = await sock.sendMessage(
 				jid,
-				{ text: msg },
+				{ text },
 				{ quoted: message }
 			);
 
 			if (sent?.key?.id) {
 				pendingPanels.set(sent.key.id, {
-					author: message?.key?.participant ||
-						message?.key?.remoteJid,
-					groupData: saveGroup
+					authorIds: getIdentities(
+						senderJid,
+						senderUid,
+						senderAltJid,
+						message?.key?.participant,
+						message?.key?.remoteJid
+					),
+					groupData
 				});
 			}
 
+			return sent;
 		} catch (error) {
 			console.error("[ALLGROUP ERROR]", error);
-			return reply(
-				"❌ System Error:\n" + error.message
-			);
+			return reply("❌ System Error:\n" + clean(error.message, 250));
 		}
 	},
 
-	// WhatsApp equivalent of Messenger's onReply.
 	onChat: async function ({
 		sock,
 		message,
 		jid,
 		body,
 		senderJid,
+		senderUid,
+		senderAltJid,
 		quotedMessageId,
 		reply
 	}) {
@@ -160,103 +178,106 @@ export default {
 			const panel = pendingPanels.get(quotedMessageId);
 			if (!panel) return;
 
-			// Only the owner who opened the panel can control it.
-			if (senderJid !== panel.author) return;
+			if (!hasPanelAccess(panel, senderJid, senderUid, senderAltJid)) {
+				return;
+			}
 
 			const args = body.trim().split(/\s+/);
-			const cmd = args[0]?.toLowerCase();
-			const num = Number.parseInt(args[1], 10);
+			const action = args[0]?.toLowerCase();
+			const number = Number(args[1]);
 
-			if (!cmd || !Number.isInteger(num)) {
-				return reply("❌ Invalid reply format.");
+			if (
+				!["out", "add", "ban"].includes(action) ||
+				!Number.isInteger(number) ||
+				number < 1 ||
+				number > panel.groupData.length
+			) {
+				return reply("❌ সঠিকভাবে Reply করুন: out 1 / add 2 / ban 3");
 			}
 
-			const groupJid = panel.groupData[num - 1];
+			const groupJid = panel.groupData[number - 1];
 
-			if (!groupJid) {
-				return reply("❌ Group not found.");
+			if (action === "out") {
+				await sock.groupLeave(groupJid);
+				pendingPanels.delete(quotedMessageId);
+				return reply(
+					"╔══════════════╗\n" +
+					"┃ ✅ LEFT SUCCESS\n" +
+					"┃ 🆔 " + groupJid + "\n" +
+					"╚══════════════╝"
+				);
 			}
 
-			if (cmd === "out") {
-				try {
-					await sock.groupLeave(groupJid);
-					pendingPanels.delete(quotedMessageId);
+			if (action === "add") {
+				const targetJid = getAddTarget(senderJid, senderAltJid);
 
-					return reply(`╔══════════════╗
-┃ ✅ LEFT SUCCESS
-┃ 🆔 ${groupJid}
-╚══════════════╝`);
-				} catch (error) {
-					console.error("[ALLGROUP LEAVE ERROR]", error);
-					return reply("❌ Failed to leave group.");
+				if (!targetJid) {
+					return reply("❌ তোমার WhatsApp ID পাওয়া যায়নি।");
 				}
-			}
 
-			if (cmd === "add") {
 				try {
 					const result = await sock.groupParticipantsUpdate(
 						groupJid,
-						[senderJid],
+						[targetJid],
 						"add"
 					);
 
 					const failed = Array.isArray(result) &&
-						result.some(item => Number(item?.status) >= 400);
+						result.some(item => {
+							const status = Number(item?.status);
+							return Number.isFinite(status) && status >= 400;
+						});
 
-					if (failed) {
+					if (!failed) {
 						return reply(
-							"❌ WhatsApp could not add you to this group. " +
-							"Group privacy settings or admin approval may prevent it."
+							"╔══════════════╗\n" +
+							"┃ ✅ ADD REQUEST SENT\n" +
+							"┃ 🆔 " + groupJid + "\n" +
+							"╚══════════════╝"
 						);
 					}
-
-					return reply(`╔══════════════╗
-┃ ✅ ADD REQUEST SENT
-┃ 🆔 ${groupJid}
-╚══════════════╝`);
 				} catch (error) {
 					console.error("[ALLGROUP ADD ERROR]", error);
+				}
+
+				try {
+					const inviteCode = await sock.groupInviteCode(groupJid);
 					return reply(
-						"❌ Failed to add you. The bot may need group admin permission."
+						"⚠️ সরাসরি Add করা যায়নি। এই Invite Link দিয়ে Join করো:\n\n" +
+						"https://chat.whatsapp.com/" + inviteCode
+					);
+				} catch (error) {
+					console.error("[ALLGROUP INVITE ERROR]", error);
+					return reply(
+						"❌ Add বা Invite Link তৈরি করা যায়নি। বটের ওই গ্রুপে Admin permission আছে কি না দেখো।"
 					);
 				}
 			}
 
-			if (cmd === "ban") {
-				try {
-					// Save the banned flag in the bot's group database.
-					await updateGroup(groupJid, {
-						banned: true
-					});
+			if (action === "ban") {
+				await updateGroup(groupJid, { banned: true });
 
+				try {
 					await sock.sendMessage(groupJid, {
 						text: "🚫 This group has been banned."
 					});
-
-					await sock.groupLeave(groupJid);
-					pendingPanels.delete(quotedMessageId);
-
-					return reply(`╔══════════════╗
-┃ 🚫 BAN SUCCESS
-┃ 🆔 ${groupJid}
-╚══════════════╝`);
 				} catch (error) {
-					console.error("[ALLGROUP BAN ERROR]", error);
-					return reply(
-						"❌ Failed to ban and leave group:\n" + error.message
-					);
+					console.error("[ALLGROUP BAN NOTICE ERROR]", error);
 				}
+
+				await sock.groupLeave(groupJid);
+				pendingPanels.delete(quotedMessageId);
+
+				return reply(
+					"╔══════════════╗\n" +
+					"┃ 🚫 BAN SUCCESS\n" +
+					"┃ 🆔 " + groupJid + "\n" +
+					"╚══════════════╝"
+				);
 			}
-
-			return reply(
-				"❌ Invalid command.\n\nUse: out 1 / add 2 / ban 3"
-			);
-
 		} catch (error) {
 			console.error("[ALLGROUP REPLY ERROR]", error);
-			return reply(
-				"❌ Reply Error:\n" + error.message
-			);
+			return reply("❌ Reply Error:\n" + clean(error.message, 250));
 		}
 	}
 };
