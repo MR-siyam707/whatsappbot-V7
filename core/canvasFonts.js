@@ -5,68 +5,55 @@ import { GlobalFonts } from "@napi-rs/canvas";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const FONT_DIR = path.join(__dirname, "..", "assets", "fonts");
+const FONT_FILES_DIR = path.resolve(
+  __dirname,
+  "..",
+  "node_modules",
+  "@fontsource",
+  "hind-siliguri",
+  "files"
+);
 
 let registered = false;
 
 export async function registerCanvasFonts() {
   if (registered) return;
 
-  await fs.ensureDir(FONT_DIR);
-
-  const fontCandidates = [
+  const faces = [
     {
-      files: [
-        path.join(FONT_DIR, "NotoSansBengali-Regular.ttf"),
-        "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf"
-      ],
-      family: "Noto Bengali",
-      label: "Bengali"
+      file: "hind-siliguri-bengali-400-normal.woff",
+      family: "Bot Bengali Regular",
+      label: "Regular"
     },
     {
-      files: [
-        path.join(FONT_DIR, "NotoSansBengali-Bold.ttf"),
-        "/usr/share/fonts/truetype/noto/NotoSansBengali-Bold.ttf"
-      ],
-      family: "Noto Bengali",
-      label: "Bengali Bold"
-    },
-    {
-      files: [
-        path.join(FONT_DIR, "DejaVuSans.ttf"),
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-      ],
-      family: "Noto Latin",
-      label: "Latin"
+      file: "hind-siliguri-bengali-700-normal.woff",
+      family: "Bot Bengali Bold",
+      label: "Bold"
     }
   ];
 
-  let bengaliLoaded = false;
+  for (const face of faces) {
+    const fontPath = path.join(FONT_FILES_DIR, face.file);
 
-  for (const candidate of fontCandidates) {
-    for (const fontPath of candidate.files) {
-      if (!(await fs.pathExists(fontPath))) continue;
-
-      try {
-        const loaded = GlobalFonts.registerFromPath(fontPath, candidate.family);
-        if (loaded) {
-          console.info(`[CANVAS FONT] Registered ${candidate.label}: ${fontPath}`);
-          if (candidate.label.startsWith("Bengali")) bengaliLoaded = true;
-          break;
-        }
-      } catch (error) {
-        console.error(`[CANVAS FONT] Failed ${candidate.label}:`, error.message);
-      }
+    if (!(await fs.pathExists(fontPath))) {
+      throw new Error(
+        `[CANVAS FONT] Required bundled Bengali font is missing: ${fontPath}. Run npm install to install @fontsource/hind-siliguri.`
+      );
     }
-  }
 
-  if (!bengaliLoaded) {
-    console.error("[CANVAS FONT] Bengali font is unavailable; install fonts-noto-core in the runtime image.");
+    const loaded = GlobalFonts.registerFromPath(fontPath, face.family);
+    if (!loaded) {
+      throw new Error(`[CANVAS FONT] Could not register Bengali ${face.label} font.`);
+    }
+
+    console.info(`[CANVAS FONT] Loaded bundled Hind Siliguri ${face.label} font.`);
   }
 
   registered = true;
 }
 
 export function getCanvasFont(size = 30, weight = "normal") {
-  return `${weight} ${size}px "Noto Bengali", "Noto Latin", Arial, sans-serif`;
+  const isBold = weight === "bold" || weight === "700" || Number(weight) >= 600;
+  const family = isBold ? "Bot Bengali Bold" : "Bot Bengali Regular";
+  return `${isBold ? "700" : "400"} ${size}px "${family}"`;
 }
