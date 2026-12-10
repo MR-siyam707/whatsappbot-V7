@@ -30,7 +30,7 @@ function getCommandCount() {
 export default {
   config: {
     name: "info",
-    aliases: ["owner", "developer", "about"],
+    aliases: ["developer", "about"],
     version: "4.5.0",
     author: AUTHOR,
     role: "USER",
