@@ -42,6 +42,35 @@ async function getBackground() {
   }
 }
 
+function drawNameLabel(ctx, value, x, y) {
+  const name = String(value || "Friend").replace(/[\\r\\n]/g, " ").trim().slice(0, 22);
+  ctx.save();
+  ctx.fillStyle = "rgba(35, 15, 30, 0.78)";
+  ctx.beginPath();
+  ctx.roundRect(x - 105, y - 18, 210, 36, 12);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  let size = 20;
+  do {
+    ctx.font = "bold " + size + "px sans-serif";
+    if (ctx.measureText(name).width <= 190) break;
+    size -= 1;
+  } while (size > 12);
+  ctx.shadowColor = "rgba(0,0,0,0.7)";
+  ctx.shadowBlur = 2;
+  ctx.fillText(name, x, y, 190);
+  ctx.restore();
+}
+
+function contactName(sock, jid, fallback) {
+  try {
+    const contact = sock?.store?.contacts?.[jid] || sock?.contacts?.[jid] || {};
+    return contact.name || contact.notify || contact.verifiedName || fallback || "Friend";
+  } catch { return fallback || "Friend"; }
+}
+
 function drawCircleAvatar(ctx, avatar, x, y, size, fallbackText) {
   ctx.save();
   ctx.beginPath();
@@ -85,6 +114,8 @@ async function bal(sock, one, two) {
 
   drawCircleAvatar(ctx, avone, 150, 76, 110, "❤");
   drawCircleAvatar(ctx, avtwo, 245, 305, 100, "❤");
+  drawNameLabel(ctx, contactName(sock, one, "You"), 205, 220);
+  drawNameLabel(ctx, contactName(sock, two, "Friend"), 295, 430);
 
   return canvas.toBuffer("image/png");
 }
@@ -94,7 +125,7 @@ export default {
     name: "love3",
     aliases: ["us"],
     version: "1.0",
-    author: AUTHOR,
+    author: "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍",
     countDown: 5,
     role: 0,
     shortDescription: "we together",
