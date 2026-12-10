@@ -172,7 +172,7 @@ async function addAdmin(sock, jid, reply, targetJid) {
     await sock.groupParticipantsUpdate(jid, [target.id], "promote");
 
     return reply(
-`👑 𝗕𝗢𝗧 𝗢𝗪𝗡𝗘𝗥 ⇢ 𝆠፝𝐒𝐈𝐘𝐀𝐌-𝐇𝐔𝐦𝐔 👑
+`👑 𝗕𝗢𝗧 𝗢𝗪𝗡𝗘𝗥 ⇢ 𝆠፝𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑
 
 ✦ 𝗔𝗗𝗠𝗜𝗡 𝗠𝗔𝗡𝗔𝗚𝗘𝗥
 
