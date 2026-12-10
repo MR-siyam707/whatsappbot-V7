@@ -25,7 +25,7 @@ export default {
     version: "3.5",
     author: AUTHOR,
     countDown: 5,
-    role: 2,
+    role: 0,
     description: "Add, remove and list premium operators",
     category: "box chat",
     guide: "{pn} add @tag/reply/uid\n{pn} remove @tag/reply/uid\n{pn} list"
