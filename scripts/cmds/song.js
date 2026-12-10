@@ -35,9 +35,9 @@ async function searchYouTube(query) {
   };
 }
 
-async function downloadAudio(videoId, filePath) {
+async function downloadAudio(videoUrl, filePath) {
   const response = await axios.get(BASE_URL + "/down", {
-    params: { url: videoId, format: "m4a" },
+    params: { url: videoUrl, format: "m4a" },
     responseType: "stream",
     timeout: 120000,
     maxContentLength: Infinity,
@@ -105,7 +105,7 @@ export default {
       }
 
       filePath = path.join(os.tmpdir(), "whatsapp-song-" + randomUUID() + ".m4a");
-      await downloadAudio(videoId, filePath);
+      await downloadAudio("https://www.youtube.com/watch?v=" + videoId, filePath);
 
       if (statusMessage?.key) {
         await sock.sendMessage(jid, { delete: statusMessage.key }).catch(() => {});
