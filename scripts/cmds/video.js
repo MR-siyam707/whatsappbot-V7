@@ -9,7 +9,7 @@ import { pipeline } from "stream/promises";
 import { AUTHOR } from "../../config.js";
 
 const VIDEO_API_BASE = "https://eryxenx.agi.bd/api/video";
-const MAX_VIDEO_BYTES = 512 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 64 * 1024 * 1024;
 
 async function searchVideo(query) {
   const response = await axios.get("https://www.youtube.com/results", {
@@ -80,14 +80,14 @@ async function streamDownloadToFile(downloadUrl, filePath) {
   }
   if (contentLength > MAX_VIDEO_BYTES) {
     response.data.destroy();
-    throw new Error("ভিডিওটি ৬৪ MB-এর বেশি; WhatsApp-এ পাঠানো যাচ্ছে না।");
+    throw new Error("ভিডিওটি WhatsApp-এর ৬৪ MB সীমা অতিক্রম করেছে।");
   }
 
   let received = 0;
   response.data.on("data", chunk => {
     received += chunk.length;
     if (received > MAX_VIDEO_BYTES) {
-      response.data.destroy(new Error("ভিডিওটি ৫১২ MB-এর বেশি।"));
+      response.data.destroy(new Error("ভিডিওটি WhatsApp-এর ৬৪ MB সীমা অতিক্রম করেছে।"));
     }
   });
 
