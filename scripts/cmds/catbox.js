@@ -6,6 +6,9 @@ import os from "os";
 import path from "path";
 import { downloadMediaMessage } from "@whiskeysockets/baileys";
 import { AUTHOR } from "../../config.js";
+import pino from "pino";
+
+const mediaLogger = pino({ level: "silent" });
 
 const LOCKED_AUTHOR = AUTHOR;
 
@@ -23,7 +26,9 @@ function getQuotedMessage(message) {
     key: {
       remoteJid: message.key.remoteJid,
       id: context.stanzaId,
-      participant: context.participant
+      fromMe: false,
+      ...(context.participant ? { participant: context.participant } : {}),
+      ...(context.participantAlt ? { participantAlt: context.participantAlt } : {})
     },
     message: context.quotedMessage
   };
@@ -212,7 +217,12 @@ export default {
       const buffer = await downloadMediaMessage(
         quotedMessage,
         "buffer",
-        {}
+        {},
+        {
+          logger: mediaLogger,
+          reuploadRequest: async mediaMessage =>
+            sock.updateMediaMessage(mediaMessage)
+        }
       );
 
       if (!buffer?.length) {
