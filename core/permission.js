@@ -11,6 +11,7 @@ import {
 } from "../config.js";
 
 import { COMMAND_CONFIG } from "../configCommands.js";
+import { getOrFetchGroupMetadata } from "./groupMetadataCache.js";
 
 function normalize(value) {
   return String(value ?? "").trim().toLowerCase();
@@ -85,7 +86,7 @@ async function isGroupAdmin(context, identities) {
   }
 
   try {
-    const metadata = await context.sock.groupMetadata(context.jid);
+    const metadata = await getOrFetchGroupMetadata(context.sock, context.jid);
 
     return (metadata.participants || []).some(participant => {
       const participantIds = [

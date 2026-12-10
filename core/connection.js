@@ -8,6 +8,11 @@ import * as baileys from "@whiskeysockets/baileys";
 import { CONFIG } from "../config.js";
 import { requestPairing } from "./pairing.js";
 import { createLogger } from "../system/logger.js";
+import {
+  getCachedGroupMetadata,
+  setCachedGroupMetadata,
+  invalidateGroupMetadata
+} from "./groupMetadataCache.js";
 
 const logger = createLogger();
 
@@ -98,7 +103,10 @@ export async function connectToWhatsApp() {
 
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 60000,
-    keepAliveIntervalMs: 25000
+    keepAliveIntervalMs: 25000,
+
+    // Reuse group metadata for permission checks and outgoing group messages.
+    cachedGroupMetadata: async jid => getCachedGroupMetadata(jid)
   };
 
   if (version) {
@@ -109,6 +117,21 @@ export async function connectToWhatsApp() {
 
   // Save authentication updates.
   sock.ev.on("creds.update", saveCreds);
+
+  // Keep Baileys group metadata fresh without repeatedly querying WhatsApp.
+  sock.ev.on("groups.upsert", groups => {
+    for (const metadata of groups || []) {
+      if (metadata?.id && Array.isArray(metadata.participants)) {
+        setCachedGroupMetadata(metadata.id, metadata);
+      }
+    }
+  });
+
+  sock.ev.on("groups.update", updates => {
+    for (const update of updates || []) {
+      if (update?.id) invalidateGroupMetadata(update.id);
+    }
+  });
 
   // Existing registered session: do not request another pairing code.
   if (state.creds.registered) {

@@ -53,7 +53,7 @@ async function startBot() {
     const commands = await loadCommands();
     const events = await loadEvents();
 
-    logger.success(`Loaded ${commands.size} commands`);
+    logger.success(`Loaded ${commands.success.length} commands`);
     logger.success(`Loaded ${events.size} events`);
 
     const sock = await connectToWhatsApp();
