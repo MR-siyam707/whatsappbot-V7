@@ -37,7 +37,7 @@ function formatEntry(entry, index) {
     `» 🆔 𝗨𝗜𝗗: ${uid}`,
     `» 🔑 𝗜𝗗: ${entry.id}`,
     "───────────────"
-  ].join("\\n");
+  ].join("\n");
 }
 
 export default {
@@ -50,7 +50,7 @@ export default {
     role: 0,
     description: "Add, remove and list premium operators",
     category: "box chat",
-    guide: "{pn} add @tag/reply/uid\\n{pn} remove @tag/reply/uid\\n{pn} list"
+    guide: "{pn} add @tag/reply/uid\n{pn} remove @tag/reply/uid\n{pn} list"
   },
 
   onStart: async function ({
@@ -71,11 +71,11 @@ export default {
     if (action === "list" || action === "-l") {
       const entries = await readOperatorEntries();
       if (!entries.length) {
-        return reply("» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\\n───────────────\\n» ❌ 𝗡𝗢 𝗢𝗣𝗘𝗥𝗔𝗧𝗢𝗥𝗦 𝗙𝗢𝗨𝗡𝗗 📭\\n───────────────\\n» 🧚‍♀️𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧");
+        return reply("» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n───────────────\n» ❌ 𝗡𝗢 𝗢𝗣𝗘𝗥𝗔𝗧𝗢𝗥𝗦 𝗙𝗢𝗨𝗡𝗗 📭\n───────────────\n» 🧚‍♀️𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧");
       }
 
       const lines = entries.map(formatEntry);
-      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\\n───────────────\\n» ⚙️ 𝗣𝗥𝗘𝗠𝗜𝗨𝗠 𝗢𝗣𝗘𝗥𝗔𝗧𝗢𝗥 𝗟𝗜𝗦𝗧\\n───────────────\\n${lines.join("\\n")}\\n» 🧚‍♀️𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
+      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n───────────────\n» ⚙️ 𝗣𝗥𝗘𝗠𝗜𝗨𝗠 𝗢𝗣𝗘𝗥𝗔𝗧𝗢𝗥 𝗟𝗜𝗦𝗧\n───────────────\n${lines.join("\n")}\n» 🧚‍♀️𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
     }
 
     if (action !== "add" && action !== "-a" && action !== "remove" && action !== "-r") {
@@ -152,6 +152,6 @@ export default {
       ...unchanged.map(entry => `» ⚠️ ${displayName(entry.aliases, entry.name)} — ${entry.id} (${adding ? "Already Operator" : "Not Operator"})`)
     ];
 
-    return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\\n───────────────\\n» ${heading}\\n${lines.join("\\n")}\\n───────────────\\n» 🧚‍♀️𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
+    return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n───────────────\n» ${heading}\n${lines.join("\n")}\n───────────────\n» 🧚‍♀️𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
   }
 };
