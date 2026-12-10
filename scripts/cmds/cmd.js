@@ -44,6 +44,31 @@ function safeFileName(value) {
   return name;
 }
 
+function normalizeInstallCode(value) {
+  let code = String(value || "").replace(/^\\uFEFF/, "").trim();
+
+  // Accept pasted JavaScript with or without Markdown code fences.
+  code = code
+    .replace(/^\`\`\`(?:javascript|js|mjs|node)?[ \\t]*\\r?\\n/i, "")
+    .replace(/\\r?\\n\`\`\`[ \\t]*$/, "")
+    .trim();
+
+  return code;
+}
+
+function extractInlineInstallCode(body, fileName) {
+  const message = String(body || "");
+  const filePosition = message.indexOf(fileName);
+
+  if (filePosition === -1) {
+    throw new Error("ফাইলের নামের পরে JavaScript code পাওয়া যায়নি।");
+  }
+
+  return normalizeInstallCode(
+    message.slice(filePosition + fileName.length)
+  );
+}
+
 function normalizeJid(value = "") {
   return String(value).split(":")[0].trim().toLowerCase();
 }
@@ -89,13 +114,16 @@ async function downloadCode(url) {
     throw new Error("Only HTTPS command URLs are accepted.");
   }
 
-  if (
-    parsed.hostname === "localhost" ||
-    parsed.hostname.endsWith(".local") ||
-    parsed.hostname === "127.0.0.1" ||
-    parsed.hostname === "::1"
-  ) {
-    throw new Error("Local/private URLs are not accepted.");
+  const trustedHosts = new Set([
+    "raw.githubusercontent.com",
+    "github.com",
+    "pastebin.com"
+  ]);
+
+  if (!trustedHosts.has(parsed.hostname.toLowerCase())) {
+    throw new Error(
+      "Trusted raw GitHub URL দিন (raw.githubusercontent.com) অথবা সরাসরি JavaScript code দিন।"
+    );
   }
 
   if (parsed.hostname === "pastebin.com") {
@@ -125,7 +153,7 @@ async function downloadCode(url) {
     throw new Error(`Download failed: HTTP ${response.status}`);
   }
 
-  const code = await response.text();
+  const code = normalizeInstallCode(await response.text());
 
   if (!code.trim()) {
     throw new Error("Downloaded command code is empty.");
@@ -214,6 +242,7 @@ function makeStatusMessage() {
 
   const lines = [
     "» 📊 COMMAND MANAGER STATUS",
+    "» Manager version: 1.20",
     `» Loaded command files: ${files.length}`,
     `» Active commands: ${commands.length}`,
     `» Command directory: scripts/cmds/`,
@@ -287,7 +316,7 @@ export default {
   config: {
     name: "cmd",
     aliases: ["command"],
-    version: "1.19",
+    version: "1.20",
     author: AUTHOR,
     role: 2,
     description: "Manage command files",
@@ -385,19 +414,13 @@ export default {
           code = await downloadCode(args[1]);
         } else {
           fileName = safeFileName(args[1]);
-
-          const filePosition = body.indexOf(args[1]);
-
-          if (filePosition === -1) {
-            return reply(format("» ❌ Code পাওয়া যায়নি।"));
-          }
-
-          code = body.slice(
-            filePosition + args[1].length
-          ).trim();
+          code = extractInlineInstallCode(body, args[1]);
 
           if (!code) {
-            return reply(format("» ⚠️ Code দিন।"));
+            return reply(format(
+              "» ⚠️ Code দিন।\n" +
+              "» উদাহরণ: ,cmd install ill.js তারপর পরের লাইনে JavaScript code paste করুন।"
+            ));
           }
         }
 
