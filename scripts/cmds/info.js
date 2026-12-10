@@ -75,7 +75,7 @@ export default {
     const ownerNumber = String(MAIN_SETTINGS.owner_numbers?.[0] || "")
       .replace(/\D/g, "");
     const ownerLink = ownerNumber
-      ? `https://wa.me/${ownerNumber.startsWith("88") ? ownerNumber : "88" + ownerNumber.replace(/^0/, "")}`
+      ? `https://wa.me/${ownerNumber.startsWith("88") ? ownerNumber : "88" + ownerNumber}`
       : "";
 
     const uptimeString = formatUptime(process.uptime());
