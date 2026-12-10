@@ -1,6 +1,7 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 
 import { AUTHOR } from "../../config.js";
+import { registerCanvasFonts, getCanvasFont } from "../../core/canvasFonts.js";
 
 const userLastSelection = new Map();
 
@@ -177,7 +178,7 @@ function drawDesign1(targetID, targetName, avatar) {
         );
 
         ctx.fillStyle = "#00f5d4";
-        ctx.font = "bold 70px sans-serif";
+        ctx.font = getCanvasFont(70, "bold");
         ctx.textAlign = "center";
         ctx.fillText(
             cleanText(targetName).charAt(0).toUpperCase() || "U",
@@ -191,27 +192,27 @@ function drawDesign1(targetID, targetName, avatar) {
     const contentX = 330;
     const displayName = cleanText(targetName).toUpperCase();
 
-    ctx.font = "bold 18px sans-serif";
+    ctx.font = getCanvasFont(18, "bold");
     ctx.fillStyle = "#8e9bbd";
     ctx.fillText("USER NAME", contentX, 85);
 
-    ctx.font = "bold 30px sans-serif";
+    ctx.font = getCanvasFont(30, "bold");
     ctx.fillStyle = "#ffffff";
     ctx.fillText(displayName.slice(0, 24), contentX, 125);
 
-    ctx.font = "bold 18px sans-serif";
+    ctx.font = getCanvasFont(18, "bold");
     ctx.fillStyle = "#8e9bbd";
     ctx.fillText("WHATSAPP ID", contentX, 190);
 
-    ctx.font = "bold 29px sans-serif";
+    ctx.font = getCanvasFont(29, "bold");
     ctx.fillStyle = "#00f5d4";
     ctx.fillText(targetID.slice(0, 22), contentX, 232);
 
-    ctx.font = "bold 18px sans-serif";
+    ctx.font = getCanvasFont(18, "bold");
     ctx.fillStyle = "#8e9bbd";
     ctx.fillText("SYSTEM OWNER", contentX, 295);
 
-    ctx.font = "bold 28px sans-serif";
+    ctx.font = getCanvasFont(28, "bold");
     ctx.fillStyle = "#ffee32";
     ctx.fillText("SIYAM HASAN", contentX, 335);
 
@@ -250,7 +251,7 @@ function drawDesign2(targetID, targetName, avatar) {
     roundRect(ctx, 45, 40, 730, 52, 14);
     ctx.fill();
 
-    ctx.font = "bold 28px Arial";
+    ctx.font = getCanvasFont(28, "bold");
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
     ctx.fillText("WHATSAPP UID CARD", 410, 76);
@@ -277,7 +278,7 @@ function drawDesign2(targetID, targetName, avatar) {
         ctx.fillStyle = "#4a1d3a";
         ctx.fillRect(avatarX, avatarY, avatarSize, avatarSize);
 
-        ctx.font = "bold 42px Arial";
+        ctx.font = getCanvasFont(42, "bold");
         ctx.fillStyle = "#f9a8d4";
         ctx.textAlign = "center";
         ctx.fillText(
@@ -293,12 +294,12 @@ function drawDesign2(targetID, targetName, avatar) {
     roundRect(ctx, 290, 115, 480, 100, 16);
     ctx.fill();
 
-    ctx.font = "bold 18px Arial";
+    ctx.font = getCanvasFont(18, "bold");
     ctx.fillStyle = "#f9a8d4";
     ctx.textAlign = "left";
     ctx.fillText("USER NAME", 320, 150);
 
-    ctx.font = "bold 30px Arial";
+    ctx.font = getCanvasFont(30, "bold");
     ctx.fillStyle = "#ffffff";
 
     const displayName = targetName.length > 20
@@ -311,11 +312,11 @@ function drawDesign2(targetID, targetName, avatar) {
     roundRect(ctx, 290, 235, 480, 100, 16);
     ctx.fill();
 
-    ctx.font = "bold 18px Arial";
+    ctx.font = getCanvasFont(18, "bold");
     ctx.fillStyle = "#e9d5ff";
     ctx.fillText("WHATSAPP ID", 320, 270);
 
-    ctx.font = "bold 27px Arial";
+    ctx.font = getCanvasFont(27, "bold");
     ctx.fillStyle = "#ffffff";
     ctx.fillText(targetID.slice(0, 22), 320, 315);
 
@@ -323,7 +324,7 @@ function drawDesign2(targetID, targetName, avatar) {
     roundRect(ctx, 50, 360, 720, 70, 16);
     ctx.fill();
 
-    ctx.font = "bold 28px Arial";
+    ctx.font = getCanvasFont(28, "bold");
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
     ctx.fillText("Owner : Siyam Hasan", 410, 405);
@@ -359,6 +360,7 @@ export default {
 
     onStart: async function ({ sock, message, jid, reply }) {
         try {
+            await registerCanvasFonts();
             const targetJid = getTargetJid(message, jid);
 
             if (!targetJid) {
