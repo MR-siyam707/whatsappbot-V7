@@ -5,6 +5,7 @@ import path from "path";
 import { pathToFileURL } from "url";
 
 import { CONFIG, AUTHOR } from "../config.js";
+import { isAccessAllowed, getEventActor } from "./accessControl.js";
 import { createLogger } from "../system/logger.js";
 
 const logger = createLogger();
@@ -128,11 +129,53 @@ export function attachEvents(sock) {
 
   for (const [eventName, handlers] of events.entries()) {
     const listener = async data => {
+      let eventData = data;
+
+      // Filter user-originated messages/reactions individually. Scheduled
+      // events without a user actor continue running, preserving automations.
+      if (eventName === "messages.upsert" && Array.isArray(data?.messages)) {
+        const allowedMessages = [];
+        for (const message of data.messages) {
+          if (message?.key?.fromMe) {
+            allowedMessages.push(message);
+            continue;
+          }
+          const remoteJid = message?.key?.remoteJid || "";
+          const group = remoteJid.endsWith("@g.us");
+          const sender = group
+            ? (message?.key?.participant || message?.participant || "")
+            : (message?.key?.remoteJidAlt || remoteJid);
+          const alternate = group
+            ? (message?.key?.participantAlt || message?.participantAlt || "")
+            : (message?.key?.remoteJidAlt || "");
+          if (await isAccessAllowed(sender, alternate)) {
+            allowedMessages.push(message);
+          }
+        }
+        if (!allowedMessages.length) return;
+        eventData = { ...data, messages: allowedMessages };
+      } else if (eventName === "messages.reaction" && Array.isArray(data)) {
+        const allowedUpdates = [];
+        for (const update of data) {
+          const key = update?.reaction?.key || {};
+          const sender = key.participant || key.remoteJidAlt || key.remoteJid || "";
+          const alternate = key.participantAlt || key.remoteJidAlt || "";
+          if (await isAccessAllowed(sender, alternate)) {
+            allowedUpdates.push(update);
+          }
+        }
+        if (!allowedUpdates.length) return;
+        eventData = allowedUpdates;
+      } else {
+        const actor = getEventActor(data);
+        if (actor.length && !(await isAccessAllowed(...actor))) return;
+      }
+
       for (const event of handlers) {
         try {
           await event.onStart({
             sock,
-            data,
+            data: eventData,
             eventName,
             config: event.config
           });
