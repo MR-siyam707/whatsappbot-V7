@@ -98,6 +98,21 @@ export function handleMessages(sock) {
     throw new Error("Invalid WhatsApp socket passed to handleMessages()");
   }
 
+  // Baileys emits reactions separately from messages.upsert.
+  sock.ev.on("messages.reaction", async updates => {
+    for (const update of updates || []) {
+      try {
+        await handleFileInstallReaction({
+          sock,
+          key: update.key,
+          reaction: update.reaction
+        });
+      } catch (error) {
+        logger.error("File installer reaction handler error", error);
+      }
+    }
+  });
+
   sock.ev.on("messages.upsert", async ({ messages, type }) => {
     if (type !== "notify" && type !== "append") return;
 
@@ -106,14 +121,7 @@ export function handleMessages(sock) {
         if (!message?.message || !message.key) continue;
 
         const incomingContent = unwrapMessage(message.message);
-        if (incomingContent?.reactionMessage) {
-          await handleFileInstallReaction({
-            sock,
-            message,
-            reaction: incomingContent.reactionMessage
-          });
-          continue;
-        }
+        if (incomingContent?.reactionMessage) continue;
 
         const jid = message.key.remoteJid;
 
