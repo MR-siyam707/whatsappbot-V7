@@ -110,11 +110,12 @@ export function handleMessages(sock) {
         });
 
         const reactionKey = update.reaction?.key || {};
-        const reactorJid =
-          reactionKey.participant ||
-          reactionKey.remoteJidAlt ||
-          reactionKey.remoteJid ||
-          "";
+        const reactorJid = [
+          reactionKey.participant,
+          reactionKey.participantAlt,
+          reactionKey.remoteJidAlt,
+          reactionKey.remoteJid
+        ].filter(Boolean);
 
         await confirmPendingInstall(
           update.key?.id,
