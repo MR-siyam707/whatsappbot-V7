@@ -66,6 +66,7 @@ function generateStatusCard(data) {
 
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext("2d");
+    ctx.lang = "bn";
 
     const bg = ctx.createLinearGradient(0, 0, width, height);
     bg.addColorStop(0, "#05050c");
