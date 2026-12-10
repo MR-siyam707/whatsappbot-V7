@@ -4,8 +4,10 @@ import fs from "fs-extra";
 import path from "path";
 import { CONFIG, isOwner, isBotAdmin, normalizeWhatsAppId } from "../config.js";
 
-const WHITELIST_FILE = CONFIG.DATABASE.WHITELIST_FILE;
-const OPERATORS_FILE = path.join(CONFIG.DATABASE_DIR, "operators.json");
+const PERSISTENT_DATA_DIR = path.join(CONFIG.SESSION_DIR, "bot-data");
+const WHITELIST_FILE = path.join(PERSISTENT_DATA_DIR, "whitelist.json");
+const LEGACY_WHITELIST_FILE = CONFIG.DATABASE.WHITELIST_FILE;
+const OPERATORS_FILE = path.join(PERSISTENT_DATA_DIR, "operators.json");
 
 function normalizeIds(values = []) {
   return [...new Set((Array.isArray(values) ? values : [])
@@ -25,15 +27,36 @@ function matches(list, identities) {
 
 export async function readWhitelist() {
   try {
-    const data = await fs.readJson(WHITELIST_FILE);
-    return {
+    let sourceFile = WHITELIST_FILE;
+
+    if (!(await fs.pathExists(sourceFile))) {
+      if (await fs.pathExists(LEGACY_WHITELIST_FILE)) {
+        sourceFile = LEGACY_WHITELIST_FILE;
+      } else {
+        return {
+          enabled: false,
+          ids: normalizeIds(CONFIG.WHITELIST_IDS)
+        };
+      }
+    }
+
+    const data = await fs.readJson(sourceFile);
+    const result = {
       enabled: Boolean(data?.enabled),
       ids: normalizeIds(Array.isArray(data?.ids) ? data.ids : CONFIG.WHITELIST_IDS)
     };
+
+    // Move any existing database whitelist into the mounted session volume.
+    if (sourceFile === LEGACY_WHITELIST_FILE) {
+      await writeWhitelist(result);
+    }
+
+    return result;
   } catch {
+    // Fail closed if a saved whitelist file exists but cannot be read.
     return {
-      enabled: false,
-      ids: normalizeIds(CONFIG.WHITELIST_IDS)
+      enabled: true,
+      ids: []
     };
   }
 }
