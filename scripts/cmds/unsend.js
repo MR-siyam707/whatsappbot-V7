@@ -64,13 +64,13 @@ async function deleteQuotedBotMessage({ sock, message, jid }) {
 
   const botJid = getBotJid(sock);
   const isPrivateChat = !String(jid || "").endsWith("@g.us");
-  const quotedParticipant = normalizeJid(info.participantAlt || info.participant || "");
+  const quotedParticipants = [info.participant, info.participantAlt]\n    .map(normalizeJid)\n    .filter(Boolean);
 
   // In groups WhatsApp includes the original sender in participant.
   // In a private chat, use fromMe:true; WhatsApp itself rejects deletion
   // if the quoted message was not sent by this bot.
   if (!isPrivateChat) {
-    if (!botJid || !quotedParticipant || quotedParticipant !== botJid) {
+    if (!botJid || !quotedParticipants.includes(botJid)) {
       return { ok: false, reason: "not-bot" };
     }
   }
