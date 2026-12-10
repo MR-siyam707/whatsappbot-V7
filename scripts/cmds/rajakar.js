@@ -4,11 +4,13 @@ import { AUTHOR } from "../../config.js";
 import { registerCanvasFonts, getCanvasFont } from "../../core/canvasFonts.js";
 
 const BACKGROUND_URL = "https://files.catbox.moe/vu57u2.jpg";
-function targetFromContext({ message, senderJid, mentionedJid }) {
+function targetFromContext({ message, senderJid, mentionedJid }, args = []) {
   const quoted = message.message?.extendedTextMessage?.contextInfo;
   const quotedParticipant = quoted?.participant || quoted?.participantAlt;
   if (quotedParticipant) return quotedParticipant;
   if (Array.isArray(mentionedJid) && mentionedJid[0]) return mentionedJid[0];
+  const number = args.find(value => /^\\d{7,15}$/.test(value));
+  if (number) return `${number}@s.whatsapp.net`;
   return senderJid;
 }
 async function displayName(sock, jid, fallback = "User") {
