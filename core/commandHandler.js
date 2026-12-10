@@ -132,7 +132,7 @@ function registerCommand(command, fileName = null) {
     const existingAlias = commands.get(alias);
 
     if (existingAlias && existingAlias !== command) {
-      logger.warn(`Duplicate alias ignored: ${alias}`);
+      logger.debug(`Duplicate alias skipped: ${alias}`);
       continue;
     }
 
