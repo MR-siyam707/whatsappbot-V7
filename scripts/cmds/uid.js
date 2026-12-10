@@ -42,39 +42,81 @@ function drawPolygon(ctx, x, y, radius, sides) {
     ctx.closePath();
 }
 
-function getQuotedParticipant(message) {
-    const contextInfo =
-        message?.message?.extendedTextMessage?.contextInfo ||
-        message?.message?.imageMessage?.contextInfo ||
-        message?.message?.videoMessage?.contextInfo ||
-        message?.message?.documentMessage?.contextInfo;
+function getMessageContextInfo(message) {
+    let content = message?.message;
 
-    return contextInfo?.participant || null;
+    for (let i = 0; i < 8 && content; i++) {
+        const next =
+            content.ephemeralMessage?.message ||
+            content.viewOnceMessage?.message ||
+            content.viewOnceMessageV2?.message ||
+            content.viewOnceMessageV2Extension?.message ||
+            content.documentWithCaptionMessage?.message;
+
+        if (!next) break;
+        content = next;
+    }
+
+    const types = [
+        "extendedTextMessage",
+        "imageMessage",
+        "videoMessage",
+        "documentMessage",
+        "audioMessage",
+        "stickerMessage"
+    ];
+
+    for (const type of types) {
+        const info = content?.[type]?.contextInfo;
+        if (info) return info;
+    }
+
+    return null;
 }
 
-function getTargetJid(message, jid) {
-    const quotedParticipant = getQuotedParticipant(message);
+function getQuotedParticipant(message) {
+    const info = getMessageContextInfo(message);
+    return info?.participantAlt || info?.participant || null;
+}
 
+function getMentionedParticipant(message) {
+    const info = getMessageContextInfo(message);
+    return info?.mentionedJid?.[0] || null;
+}
+
+function getNumberArgument(args) {
+    const text = Array.isArray(args) ? args.join("") : String(args || "");
+    const number = text.replace(/[^0-9]/g, "");
+
+    // Avoid interpreting ordinary words or short fragments as phone numbers.
+    if (number.length < 7 || number.length > 15) return null;
+
+    return `${number}@s.whatsapp.net`;
+}
+
+function getTargetJid(message, jid, args) {
+    // Reply target has highest priority, followed by an explicitly mentioned user.
+    const quotedParticipant = getQuotedParticipant(message);
     if (quotedParticipant) return quotedParticipant;
 
-    if (message?.key?.participant) {
-        return message.key.participant;
-    }
+    const mentionedParticipant = getMentionedParticipant(message);
+    if (mentionedParticipant) return mentionedParticipant;
+
+    // A supplied phone number must be used instead of the command sender.
+    const numberJid = getNumberArgument(args);
+    if (numberJid) return numberJid;
+
+    // With no target specified, return the person who sent the command.
+    if (message?.key?.participant) return message.key.participant;
 
     const remoteJid = message?.key?.remoteJid || jid;
+    if (remoteJid && !remoteJid.endsWith("@g.us")) return remoteJid;
 
-    if (remoteJid && !remoteJid.endsWith("@g.us")) {
-        return remoteJid;
-    }
-
-    return message?.sender || message?.senderJid || null;
+    return message?.senderJid || message?.sender || null;
 }
 
-function getUserName(message, targetJid, isQuoted) {
-    if (!isQuoted && message?.pushName) {
-        return message.pushName;
-    }
-
+function getUserName(message, targetJid, isSelf) {
+    if (isSelf && message?.pushName) return message.pushName;
     return targetJid?.split("@")[0] || "WhatsApp User";
 }
 
@@ -360,10 +402,10 @@ export default {
         guide: "{pn}"
     },
 
-    onStart: async function ({ sock, message, jid, reply }) {
+    onStart: async function ({ sock, message, jid, reply, args }) {
         try {
             await registerCanvasFonts();
-            const targetJid = getTargetJid(message, jid);
+            const targetJid = getTargetJid(message, jid, args);
 
             if (!targetJid) {
                 return reply("❌ WhatsApp user ID পাওয়া যায়নি।");
@@ -371,8 +413,10 @@ export default {
 
             const targetID = targetJid.split("@")[0];
 
-            const isQuoted = Boolean(getQuotedParticipant(message));
-            const targetName = getUserName(message, targetJid, isQuoted);
+            const isSelf = !getQuotedParticipant(message) &&
+                !getMentionedParticipant(message) &&
+                !getNumberArgument(args);
+            const targetName = getUserName(message, targetJid, isSelf);
 
             const avatar = await getAvatar(sock, targetJid);
 
