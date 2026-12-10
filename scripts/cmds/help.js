@@ -141,9 +141,28 @@ ${config.longDescription || "No description"}
       );
     }
 
-    const visibleCommands = selectedCategory
-      ? uniqueCommands.filter(cmd => cleanCategory(cmd.config.category) === selectedCategory)
-      : uniqueCommands;
+    const visibleCommands = (
+      selectedCategory
+        ? uniqueCommands.filter(cmd => cleanCategory(cmd.config.category) === selectedCategory)
+        : uniqueCommands
+    ).sort((a, b) =>
+      String(a.config.name).localeCompare(String(b.config.name))
+    );
+
+    const pageSize = 20;
+    const totalPages = Math.max(1, Math.ceil(visibleCommands.length / pageSize));
+    let page = 1;
+
+    if (requested === "next") page = 2;
+    else if (requested === "back") page = 1;
+    else if (/^\\d+$/.test(requested)) page = Number(requested);
+
+    page = Math.min(Math.max(page, 1), totalPages);
+
+    const pageCommands = visibleCommands.slice(
+      (page - 1) * pageSize,
+      page * pageSize
+    );
 
     let msg =
 `┏━━━━━━━━━━━━━━━━━━┓
@@ -152,71 +171,35 @@ ${config.longDescription || "No description"}
 
 🔧 Prefix : ${prefix}
 📊 Total Commands : ${visibleCommands.length}
-${selectedCategory ? "📂 Category : " + selectedCategory.toUpperCase() : ""}
-
+📄 Page : ${page}/${totalPages}
+${selectedCategory ? "📂 Category : " + selectedCategory.toUpperCase() + "\\n" : ""}
 ━━━━━━━━━━━━━━━━━━
+
 `;
 
-    const categoryNames = selectedCategory ? [selectedCategory] : Object.keys(categories).sort();
-
-    for (const category of categoryNames) {
-      const names = visibleCommands
-        .filter(cmd => cleanCategory(cmd.config.category) === category)
-        .map(cmd => cmd.config.name)
-        .sort();
-
-      if (!names.length) continue;
-      msg += `\n${CATEGORY_EMOJIS[category] || "📁"} 『 ${fancyFont(category.toUpperCase())} 』 ✦ ${names.length}\n`;
-      msg += names.map(name => `    ➥ ${fancyFont(name)}`).join("\n") + "\n";
-    }
+    pageCommands.forEach((cmd, index) => {
+      const number = (page - 1) * pageSize + index + 1;
+      msg += `${String(number).padStart(2, "0")}. ➥ ${fancyFont(cmd.config.name)}\\n`;
+    });
 
     msg +=
-`\n━━━━━━━━━━━━━━━━━━
+` 
+━━━━━━━━━━━━━━━━━━
+⬅️ BACK: ${prefix}help back
+➡️ NEXT: ${prefix}help next
+📌 Page সরাসরি দেখতে: ${prefix}help <1-${totalPages}>
 ✨ Details: ${prefix}help <command>
-📌 Example: ${prefix}help test
 ✍️ Author : 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
+
+👑 OWNER INBOX:
+https://wa.me/8801789138157
+
+➕ ADD BOT:
+গ্রুপে বট যুক্ত করতে গ্রুপের অ্যাডমিনকে বটের নম্বর দিয়ে Add করতে হবে।
 `;
 
     const randomGif = GIF_URLS[Math.floor(Math.random() * GIF_URLS.length)];
-    msg += `\n🎞️ Menu GIF: ${randomGif}`;
-
-    // WhatsApp legacy interactive reply buttons (Baileys 6.7.24).
-    // Button response IDs are parsed by messageHandler.js as command text.
-    if (!selectedCategory && sock?.sendMessage && jid) {
-      const buttons = [
-        {
-          buttonId: `${prefix}help all`,
-          buttonText: { displayText: "📚 ALL COMMANDS" },
-          type: 1
-        },
-        {
-          buttonId: `${prefix}help categories`,
-          buttonText: { displayText: "📂 CATEGORIES" },
-          type: 1
-        },
-        {
-          buttonId: `${prefix}help about`,
-          buttonText: { displayText: "ℹ️ ABOUT BOT" },
-          type: 1
-        }
-      ];
-
-      try {
-        return await sock.sendMessage(
-          jid,
-          {
-            text: msg,
-            footer: "RJ-SIYAM BOT • Select a button below",
-            buttons,
-            headerType: 1
-          },
-          event ? { quoted: event } : {}
-        );
-      } catch (error) {
-        // Keep the help command usable if WhatsApp rejects interactive buttons.
-        return reply(msg + "\n\n⚠️ এই WhatsApp client-এ interactive buttons সমর্থিত হয়নি।");
-      }
-    }
+    msg += `\\n🎞️ Menu GIF: ${randomGif}`;
 
     return reply(msg);
   }
