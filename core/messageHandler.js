@@ -1,6 +1,7 @@
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 
 import { CONFIG, isOwner } from "../config.js";
+import { isAccessAllowed } from "./accessControl.js";
 import { handleCommand } from "./commandHandler.js";
 import { createLogger } from "../system/logger.js";
 import { confirmPendingInstall } from "../scripts/cmds/cmd.js";
@@ -138,6 +139,16 @@ export function handleMessages(sock) {
 
         const isGroup = jid.endsWith("@g.us");
 
+        // In whitelist mode, reject unauthorized messages before trackers,
+        // lifecycle hooks, command parsing, or reply handlers can run.
+        const earlySenderJid = getSender(message, isGroup);
+        const earlySenderAltJid = isGroup
+          ? (message.key.participantAlt || message.participantAlt || "")
+          : (message.key.remoteJidAlt || "");
+        if (!(await isAccessAllowed(earlySenderJid, earlySenderAltJid))) {
+          continue;
+        }
+
         // Track recent group messages for the owner cleanup commands.
         // Both notify (members) and append (bot's own messages) are captured.
         if (isGroup && message.key.id) {
@@ -248,6 +259,7 @@ export function handleMessages(sock) {
           isOwner: mainOwner,
           pushName: message.pushName || "User",
           quotedMessageId: getQuotedMessageId(message),
+          quotedSenderJid: contextInfo?.participant || contextInfo?.remoteJid || "",
           quotedMessage: contextInfo?.quotedMessage || null,
           mentionedJid: contextInfo?.mentionedJid || [],
 
