@@ -456,54 +456,69 @@ export async function handleCommand(context) {
   );
 
   if (!matchedPrefix) {
-    const plainParts = body.trim().split(/\s+/);
-    const plainName = normalize(plainParts[0]);
+    // No-prefix commands use the same permission and cooldown checks
+    // as prefixed commands. NO_PREFIX_MODE controls who may execute them.
+    const plainParts = body.trim().split(/\\s+/);
+    const plainName = normalize(plainParts.shift());
+    if (!plainName) return;
+
     const plainCommand = commands.get(plainName);
+    if (!plainCommand) return;
 
-    if (
-      plainCommand &&
-      ["prefix", "pre"].includes(plainName)
-    ) {
-      const permission = await checkPermission(
-        context,
-        plainCommand.config
-      );
+    const permission = await checkPermission(
+      context,
+      plainCommand.config
+    );
 
-      if (!permission.allowed) {
+    if (!permission.allowed) {
+      if (plainCommand.config.noPermissionMessage !== false) {
         return reply(
           plainCommand.config.permissionMessage ||
           permission.message ||
           getLanguageMessage("onlyAdmin")
         );
       }
-
-      try {
-        const result = await plainCommand.onStart(
-          makeCommandContext(
-            context,
-            plainCommand,
-            plainParts.slice(1),
-            plainName,
-            permission
-          )
-        );
-
-        rememberReply(
-          result,
-          plainCommand,
-          context.jid,
-          context.senderJid
-        );
-
-        return result;
-      } catch (error) {
-        handleError(error, "Command: prefix");
-        await reply("❌ Prefix command চালাতে সমস্যা হয়েছে।");
-        return;
-      }
+      return;
     }
 
-    return;
+    const cooldown = getCooldown(
+      plainCommand,
+      context.senderJid,
+      context.jid
+    );
+
+    if (cooldown.active) {
+      return reply(
+        `⏳ এই কমান্ডটি আবার ব্যবহার করতে ${cooldown.remaining} সেকেন্ড অপেক্ষা করো।`
+      );
+    }
+
+    try {
+      setCooldown(cooldown);
+
+      const result = await plainCommand.onStart(
+        makeCommandContext(
+          context,
+          plainCommand,
+          plainParts,
+          plainName,
+          permission
+        )
+      );
+
+      rememberReply(
+        result,
+        plainCommand,
+        context.jid,
+        context.senderJid
+      );
+
+      return result;
+    } catch (error) {
+      handleError(error, `Command: ${plainName} (no-prefix)`);
+      await reply("❌ কমান্ড চালাতে সমস্যা হয়েছে।");
+      return;
+    }
   }
 
   const input = body.slice(matchedPrefix.length).trim();
