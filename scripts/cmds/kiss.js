@@ -57,7 +57,7 @@ export default {
     name: "kiss",
     aliases: ["kis"],
     version: "1.1",
-    author: AUTHOR,
+    author: "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍",
     countDown: 5,
     role: 0,
     shortDescription: "Send a kiss GIF to a mentioned or replied user",
