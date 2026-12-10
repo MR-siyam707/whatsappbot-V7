@@ -3,7 +3,6 @@
 import { CONFIG, isOwner } from "../config.js";
 import { handleCommand } from "./commandHandler.js";
 import { createLogger } from "../system/logger.js";
-import { handleFileInstallReaction } from "./fileInstaller.js";
 import { confirmPendingInstall } from "../scripts/cmds/cmd.js";
 
 const logger = createLogger();
@@ -103,12 +102,6 @@ export function handleMessages(sock) {
   sock.ev.on("messages.reaction", async updates => {
     for (const update of updates || []) {
       try {
-        await handleFileInstallReaction({
-          sock,
-          key: update.key,
-          reaction: update.reaction
-        });
-
         const reactionKey = update.reaction?.key || {};
         const reactorJid = [
           reactionKey.participant,
