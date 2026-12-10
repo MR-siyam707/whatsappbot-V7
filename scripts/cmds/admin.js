@@ -99,7 +99,7 @@ export default {
       targets = [quotedSenderJid];
     } else {
       targets = args.slice(1).filter(value =>
-        /^\\d{5,20}$/.test(value) || value.includes("@")
+        /^\d{5,20}$/.test(value) || value.includes("@")
       );
     }
 
