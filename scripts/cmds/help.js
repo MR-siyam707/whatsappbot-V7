@@ -33,6 +33,7 @@ const fancyFont = (str = "") => {
 };
 
 const cleanCategory = value => String(value || "others").toLowerCase();
+const HELP_PAGES = new Map();
 
 export default {
   config: {
@@ -48,7 +49,7 @@ export default {
     usage: ".help [command name]"
   },
 
-  onStart: async ({ sock, jid, event, reply, args = [], prefix = CONFIG.PREFIX || "," }) => {
+  onStart: async ({ sock, jid, senderJid, event, reply, args = [], prefix = CONFIG.PREFIX || "," }) => {
     const allCommands = getCommands();
 
     if (!allCommands || allCommands.size === 0) {
@@ -153,11 +154,18 @@ ${config.longDescription || "No description"}
     const totalPages = Math.max(1, Math.ceil(visibleCommands.length / pageSize));
     let page = 1;
 
-    if (requested === "next") page = 2;
-    else if (requested === "back") page = 1;
+    const pageKey = `${jid || "chat"}:${senderJid || "user"}`;
+    const currentPage = HELP_PAGES.get(pageKey) || 1;
+
+    if (requested === "next") page = currentPage + 1;
+    else if (requested === "back") page = currentPage - 1;
     else if (/^\\d+$/.test(requested)) page = Number(requested);
 
     page = Math.min(Math.max(page, 1), totalPages);
+    HELP_PAGES.set(pageKey, page);
+    if (HELP_PAGES.size > 1000) {
+      HELP_PAGES.delete(HELP_PAGES.keys().next().value);
+    }
 
     const pageCommands = visibleCommands.slice(
       (page - 1) * pageSize,
