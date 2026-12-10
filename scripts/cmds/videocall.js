@@ -123,13 +123,6 @@ function drawCover(ctx, image, x, y, width, height) {
   ctx.restore();
 }
 
-function drawCoverBlurred(ctx, image, x, y, width, height) {
-  ctx.save();
-  ctx.filter = "blur(18px)";
-  drawCover(ctx, image, x - 20, y - 20, width + 40, height + 40);
-  ctx.restore();
-}
-
 function roundRectPath(ctx, x, y, width, height, radius) {
   ctx.beginPath();
   ctx.moveTo(x + radius, y);
@@ -220,47 +213,59 @@ function getDisplayName(jid, fallback = "WhatsApp User") {
 }
 
 function drawVideoCallCard(senderName, targetName, senderImg, targetImg) {
-  const width = 720;
-  const height = 1280;
+  const width = 1080;
+  const height = 1920;
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
   ctx.lang = "bn";
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
 
-  if (targetImg) {
-    drawCoverBlurred(ctx, targetImg, 0, 0, width, height);
-  } else {
-    const background = ctx.createLinearGradient(0, 0, width, height);
-    background.addColorStop(0, "#26364a");
-    background.addColorStop(1, "#111827");
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, width, height);
-  }
+  const background = ctx.createLinearGradient(0, 0, width, height);
+  background.addColorStop(0, "#26364a");
+  background.addColorStop(1, "#080d18");
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, width, height);
 
-  const overlay = ctx.createLinearGradient(0, 0, 0, height);
-  overlay.addColorStop(0, "rgba(0,0,0,0.55)");
-  overlay.addColorStop(0.2, "rgba(0,0,0,0.05)");
-  overlay.addColorStop(0.8, "rgba(0,0,0,0.05)");
-  overlay.addColorStop(1, "rgba(0,0,0,0.6)");
-  ctx.fillStyle = overlay;
+  ctx.fillStyle = "rgba(0,0,0,0.22)";
   ctx.fillRect(0, 0, width, height);
 
   ctx.fillStyle = "#ffffff";
-  ctx.font = getCanvasFont(36, "bold");
+  ctx.font = getCanvasFont(54, "bold");
   ctx.textAlign = "center";
-  ctx.fillText(targetName, width / 2, 90, width - 50);
+  ctx.fillText(targetName, width / 2, 115, width - 80);
 
-  ctx.fillStyle = "#d9dee3";
-  ctx.font = getCanvasFont(24);
-  ctx.fillText("00:14", width / 2, 130);
+  ctx.fillStyle = "#e5e7eb";
+  ctx.font = getCanvasFont(32);
+  ctx.fillText("VIDEO CALL", width / 2, 170);
 
-  const pipWidth = 200;
-  const pipHeight = 270;
-  const pipX = width - pipWidth - 30;
-  const pipY = 60;
-  const radius = 18;
-
+  // Main target portrait is rendered sharply without a blur filter.
+  const photoX = 55;
+  const photoY = 245;
+  const photoWidth = 970;
+  const photoHeight = 1320;
   ctx.save();
-  roundRectPath(ctx, pipX, pipY, pipWidth, pipHeight, radius);
+  roundRectPath(ctx, photoX, photoY, photoWidth, photoHeight, 34);
+  ctx.clip();
+  if (targetImg) {
+    drawCover(ctx, targetImg, photoX, photoY, photoWidth, photoHeight);
+  } else {
+    drawAvatarPlaceholder(ctx, targetName, photoX, photoY, photoWidth, photoHeight);
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = "rgba(255,255,255,0.92)";
+  ctx.lineWidth = 5;
+  roundRectPath(ctx, photoX, photoY, photoWidth, photoHeight, 34);
+  ctx.stroke();
+
+  // Sender's picture-in-picture is also kept clear and high resolution.
+  const pipWidth = 285;
+  const pipHeight = 390;
+  const pipX = width - pipWidth - 85;
+  const pipY = 285;
+  ctx.save();
+  roundRectPath(ctx, pipX, pipY, pipWidth, pipHeight, 26);
   ctx.clip();
   if (senderImg) {
     drawCover(ctx, senderImg, pipX, pipY, pipWidth, pipHeight);
@@ -269,25 +274,30 @@ function drawVideoCallCard(senderName, targetName, senderImg, targetImg) {
   }
   ctx.restore();
 
-  ctx.strokeStyle = "rgba(255,255,255,0.6)";
-  ctx.lineWidth = 3;
-  roundRectPath(ctx, pipX, pipY, pipWidth, pipHeight, radius);
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 5;
+  roundRectPath(ctx, pipX, pipY, pipWidth, pipHeight, 26);
   ctx.stroke();
 
-  const buttonY = height - 150;
-  const spacing = 130;
+  ctx.fillStyle = "#ffffff";
+  ctx.font = getCanvasFont(30, "bold");
+  ctx.textAlign = "left";
+  ctx.fillText(senderName, pipX, pipY + pipHeight + 48, pipWidth);
+
+  const buttonY = height - 190;
+  const spacing = 190;
   const centerX = width / 2;
   const positions = [centerX - spacing, centerX, centerX + spacing];
 
-  ctx.fillStyle = "rgba(255,255,255,0.18)";
+  ctx.fillStyle = "rgba(255,255,255,0.2)";
   ctx.beginPath();
-  ctx.arc(positions[0], buttonY, 55, 0, Math.PI * 2);
+  ctx.arc(positions[0], buttonY, 76, 0, Math.PI * 2);
   ctx.fill();
   drawMicIcon(ctx, positions[0], buttonY, "#ffffff");
 
   ctx.fillStyle = "#e53950";
   ctx.beginPath();
-  ctx.arc(positions[1], buttonY, 60, 0, Math.PI * 2);
+  ctx.arc(positions[1], buttonY, 82, 0, Math.PI * 2);
   ctx.fill();
   ctx.save();
   ctx.translate(positions[1], buttonY);
@@ -295,13 +305,13 @@ function drawVideoCallCard(senderName, targetName, senderImg, targetImg) {
   drawPhoneIcon(ctx, "#ffffff");
   ctx.restore();
 
-  ctx.fillStyle = "rgba(255,255,255,0.18)";
+  ctx.fillStyle = "rgba(255,255,255,0.2)";
   ctx.beginPath();
-  ctx.arc(positions[2], buttonY, 55, 0, Math.PI * 2);
+  ctx.arc(positions[2], buttonY, 76, 0, Math.PI * 2);
   ctx.fill();
   drawCameraIcon(ctx, positions[2], buttonY, "#ffffff");
 
-  return canvas.toBuffer("image/jpeg", 0.92);
+  return canvas.toBuffer("image/png");
 }
 
 export default {
@@ -349,7 +359,7 @@ export default {
         jid,
         {
           image,
-          mimetype: "image/jpeg",
+          mimetype: "image/png",
           caption: "📹 Video call with " + targetName
         },
         { quoted: message }
