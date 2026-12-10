@@ -14,7 +14,7 @@ export const MAIN_SETTINGS = Object.freeze({
 bot_name: "RJ-siyam whatsapp-botV5",
 
 "⚝─⭒ 𝚋𝚘𝚝 𝚗𝚞𝚖𝚋𝚎𝚛 ⭒─⚝": "",
-bot_number: process.env.BOT_PHONE_NUMBER || "01780127593",
+bot_number: process.env.BOT_PHONE_NUMBER || "",
 
 "⚝─⭒ 𝚙𝚛𝚎𝚏𝚒𝚡 ⭒─⚝": "",
 prefix: ",",
@@ -300,6 +300,12 @@ const WHITELIST = normalizeList([
 ...WHITELIST_SETTINGS.NUMBERS,
 ...WHITELIST_SETTINGS.UIDS
 ]);
+
+if (!BOT_SETTINGS.PHONE_NUMBER) {
+throw new Error(
+"BOT_PHONE_NUMBER is missing. Set it in Railway Variables."
+);
+}
 
 const BOT_NUMBER = normalizeNumber(BOT_SETTINGS.PHONE_NUMBER);
 
