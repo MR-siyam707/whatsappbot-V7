@@ -8,7 +8,7 @@ export default {
     aliases: [],
     version: "1.0.0-wa",
     author: AUTHOR,
-    role: "ADMIN",
+    role: "BOT_ADMIN",
     cooldown: 30,
     category: "ADMIN",
     shortDescription: "Restart the bot instance",
