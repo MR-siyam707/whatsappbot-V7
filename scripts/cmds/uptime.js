@@ -1,40 +1,9 @@
-import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
+import { createCanvas } from "@napi-rs/canvas";
 import os from "node:os";
-import { existsSync } from "node:fs";
+import { registerCanvasFonts, getCanvasFont } from "../../core/canvasFonts.js";
 import { AUTHOR } from "../../config.js";
 
 const LOCKED_AUTHOR = AUTHOR || "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦";
-let FONT_FAMILY = "Arial";
-
-// Register a real font when the runtime image provides one. Minimal Railway
-// containers often have no fontconfig default, which can leave canvas text blank.
-const setupFonts = () => {
-    const candidates = [
-        ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "DejaVu Sans"],
-        ["/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf", "Liberation Sans"],
-        ["/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", "Liberation Sans"],
-        ["/usr/share/fonts/truetype/freefont/FreeSans.ttf", "FreeSans"]
-    ];
-
-    for (const [fontPath, family] of candidates) {
-        try {
-            if (existsSync(fontPath) && GlobalFonts.registerFromPath(fontPath, family)) {
-                FONT_FAMILY = family;
-                console.info("[UPTIME] Registered canvas font:", family);
-                return;
-            }
-        } catch (error) {
-            console.warn("[UPTIME] Font registration skipped:", error.message);
-        }
-    }
-
-    // Explicitly choose a standard family as the final native-canvas fallback.
-    FONT_FAMILY = "Arial";
-    console.warn("[UPTIME] No system font file found; using canvas Arial fallback.");
-};
-
-setupFonts();
-
 function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -53,7 +22,7 @@ function drawText(ctx, text, fontSize, color, x, y, align = "left", bold = true)
     ctx.save();
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
-    ctx.font = `${bold ? "700" : "400"} ${fontSize}px "${FONT_FAMILY}"`;
+    ctx.font = getCanvasFont(fontSize, bold ? "700" : "400");
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.textBaseline = "alphabetic";
@@ -271,6 +240,7 @@ export default {
 
     onStart: async function ({ sock, message, jid, reply }) {
         try {
+            await registerCanvasFonts();
             const started = Date.now();
 
             const uptime = process.uptime();
@@ -352,14 +322,6 @@ export default {
                     mimetype: "image/png",
                     caption: captionText
                 },
-                { quoted: message }
-            );
-
-            // Also send readable status text separately for clients that omit
-            // image captions or fail to render text inside the generated card.
-            await sock.sendMessage(
-                jid,
-                { text: captionText },
                 { quoted: message }
             );
 
