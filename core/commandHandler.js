@@ -300,6 +300,13 @@ export async function loadCommandFile(fileName) {
   );
 
   const command = module.default;
+  const previousFileCommand = loadedFiles.get(safeName);
+
+  // Replacing the same filename must also remove its previous registration,
+  // even if the replacement declares a different command name.
+  if (previousFileCommand && previousFileCommand !== command) {
+    removeCommand(previousFileCommand);
+  }
 
   registerCommand(command, safeName);
 
