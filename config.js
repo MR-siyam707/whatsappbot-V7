@@ -65,7 +65,7 @@ export const ADMIN_SETTINGS = Object.freeze({
 // 05. group admin — group-level permissions
 // ------------------------------------------------------------
 export const GROUP_ADMIN_SETTINGS = Object.freeze({
-  NUMBERS: [],
+  NUMBERS: ["demo-number"],
   UIDS: [
     "15518304043117"
   ]
