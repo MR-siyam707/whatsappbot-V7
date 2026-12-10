@@ -24,7 +24,7 @@ export default {
 
       const text = body.toLowerCase().trim();
 
-      const triggerWords = ["caption", "ক্যাপশন", "স্যাড"];
+      const triggerWords = ["caption", "ক্যাপশন", "*sad", "*স্যাড", "*love", "*ভালোবাসা", "koshto", "*kosto", "*কষ্ট", "স্যাড"];
 
       const matched = triggerWords.some(word => text.includes(word));
       if (!matched) return;
