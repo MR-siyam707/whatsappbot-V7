@@ -11,7 +11,6 @@ import { AUTHOR, CONFIG } from "../../config.js";
 import {
   loadCommandFile,
   unloadCommandFile,
-  loadAllCommandFiles,
   unloadAllCommandFiles,
   getCommands,
   getLoadedCommandFiles
@@ -391,9 +390,24 @@ export default {
             }
           }
         } else {
-          const result = await loadAllCommandFiles();
-          success.push(...result.success);
-          failed.push(...result.failed.map(item => `❗ ${item}`));
+          await fs.ensureDir(CONFIG.COMMAND_DIR);
+          const files = (await fs.readdir(CONFIG.COMMAND_DIR))
+            .filter(file => file.endsWith(".js"))
+            .filter(file => !file.match(/eg\\.js$/i))
+            .filter(file =>
+              process.env.NODE_ENV === "development" ||
+              !file.match(/dev\\.js$/i)
+            )
+            .sort();
+
+          for (const file of files) {
+            try {
+              await loadCommandFile(file);
+              success.push(file);
+            } catch (error) {
+              failed.push(`❗ ${file} => ${formatError(error)}`);
+            }
+          }
         }
 
         let message = "";
