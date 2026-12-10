@@ -103,6 +103,7 @@ function drawDesign1(targetID, targetName, avatar) {
 
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext("2d");
+    ctx.lang = "bn";
 
     ctx.fillStyle = "#020204";
     ctx.fillRect(0, 0, width, height);
