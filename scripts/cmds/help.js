@@ -1,8 +1,7 @@
-
- // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
+// AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 // WARNING: লেখকের নাম পরিবর্তন করলে এই ফাইল Disable হবে।
 
-import { AUTHOR } from "../../config.js";
+import { AUTHOR, CONFIG } from "../../config.js";
 import { getCommands } from "../../core/commandHandler.js";
 
 const GIF_URLS = [
@@ -30,28 +29,26 @@ const fancyFont = (str = "") => {
     q:"𝐪",r:"𝐫",s:"𝐬",t:"𝐭",u:"𝐮",v:"𝐯",w:"𝐰",x:"𝐱",
     y:"𝐲",z:"𝐳"
   };
-
   return String(str).replace(/[A-Za-z]/g, c => map[c] || c);
 };
 
-const cleanCategory = value =>
-  String(value || "others").toLowerCase();
+const cleanCategory = value => String(value || "others").toLowerCase();
 
 export default {
   config: {
     name: "help",
     aliases: ["commands", "menu"],
-    version: "6.3",
-    author: "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦",
+    version: "6.4",
+    author: AUTHOR,
     role: "USER",
-    shortDescription: "Show all commands",
+    shortDescription: "Show all commands with interactive buttons",
     longDescription:
-      "সব Command, Category, Alias, Version, Author, Usage এবং নির্দিষ্ট Command-এর বিস্তারিত দেখায়।",
+      "সব Command, Category, Alias, Version, Author, Usage এবং Interactive Menu দেখায়।",
     category: "SYSTEM",
     usage: ".help [command name]"
   },
 
-  onStart: async ({ reply, args = [], prefix = "." }) => {
+  onStart: async ({ sock, jid, event, reply, args = [], prefix = CONFIG.PREFIX || "," }) => {
     const allCommands = getCommands();
 
     if (!allCommands || allCommands.size === 0) {
@@ -60,23 +57,51 @@ export default {
 
     const uniqueCommands = [
       ...new Map(
-        [...allCommands.values()].map(cmd => [
-          cmd.config.name,
-          cmd
-        ])
+        [...allCommands.values()].map(cmd => [cmd.config.name, cmd])
       ).values()
     ];
 
-    // Single command details
-    if (args[0]) {
-      const cmdName = String(args[0]).toLowerCase().replace(/\.js$/i, "");
+    const categories = {};
+    for (const cmd of uniqueCommands) {
+      const category = cleanCategory(cmd.config.category);
+      if (!categories[category]) categories[category] = [];
+      categories[category].push(cmd.config.name);
+    }
 
+    const requested = String(args[0] || "").toLowerCase();
+
+    if (requested === "about") {
+      return reply(
+        "🤖 RJ-SIYAM WHATSAPP BOT\n\n" +
+        "📦 Version: 5.0.0\n" +
+        "✍️ Author: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦\n" +
+        "⚙️ Command system: Active\n\n" +
+        "📚 সব কমান্ড দেখতে " + prefix + "help লিখো।"
+      );
+    }
+
+    if (requested === "categories") {
+      const categoryText = Object.keys(categories).sort().map(category =>
+        `${CATEGORY_EMOJIS[category] || "📁"} ${category} — ${categories[category].length} commands\n   ${prefix}help ${category}`
+      ).join("\n\n");
+
+      return reply(
+        "📂 COMMAND CATEGORIES\n\n" +
+        categoryText +
+        "\n\nযে Category দেখতে চাও, উপরের কমান্ডটি পাঠাও।"
+      );
+    }
+
+    // A category name displays only commands from that category.
+    const selectedCategory = categories[requested] ? requested : null;
+
+    // Single command details (category shortcuts are handled above).
+    if (args[0] && !["all"].includes(requested) && !selectedCategory) {
+      const cmdName = requested.replace(/\.js$/i, "");
       const cmd =
         allCommands.get(cmdName) ||
         uniqueCommands.find(c =>
-          c.config.aliases?.some(
-            alias => alias.toLowerCase() === cmdName
-          )
+          c.config.aliases?.some(alias => String(alias).toLowerCase() === cmdName)
         );
 
       if (!cmd) {
@@ -91,7 +116,7 @@ export default {
         config.guide?.replace(/\{pn\}/g, `${prefix}${config.name}`) ||
         `${prefix}${config.name}`;
 
-      const info =
+      return reply(
 `┏━━━━━━━━━━━━━━━━━━┓
        🧩 𝐂𝐌𝐃 𝐈𝐍𝐅𝐎
 ┗━━━━━━━━━━━━━━━━━━┛
@@ -112,24 +137,13 @@ ${config.shortDescription || "No description"}
 ${config.longDescription || "No description"}
 
 ━━━━━━━━━━━━━━━━━━
-⚙️ Command Details Loaded
-`;
-
-      return reply(info);
+⚙️ Command Details Loaded`
+      );
     }
 
-    // All commands grouped by category
-    const categories = {};
-
-    for (const cmd of uniqueCommands) {
-      const category = cleanCategory(cmd.config.category);
-
-      if (!categories[category]) {
-        categories[category] = [];
-      }
-
-      categories[category].push(cmd.config.name);
-    }
+    const visibleCommands = selectedCategory
+      ? uniqueCommands.filter(cmd => cleanCategory(cmd.config.category) === selectedCategory)
+      : uniqueCommands;
 
     let msg =
 `┏━━━━━━━━━━━━━━━━━━┓
@@ -137,41 +151,73 @@ ${config.longDescription || "No description"}
 ┗━━━━━━━━━━━━━━━━━━┛
 
 🔧 Prefix : ${prefix}
-📊 Total Commands : ${uniqueCommands.length}
+📊 Total Commands : ${visibleCommands.length}
+${selectedCategory ? "📂 Category : " + selectedCategory.toUpperCase() : ""}
 
 ━━━━━━━━━━━━━━━━━━
 `;
 
-    for (const category of Object.keys(categories).sort()) {
-      const emoji = CATEGORY_EMOJIS[category] || "📁";
+    const categoryNames = selectedCategory ? [selectedCategory] : Object.keys(categories).sort();
 
-      msg +=
-`\n${emoji} 『 ${fancyFont(category.toUpperCase())} 』 ✦ ${categories[category].length}\n`;
+    for (const category of categoryNames) {
+      const names = visibleCommands
+        .filter(cmd => cleanCategory(cmd.config.category) === category)
+        .map(cmd => cmd.config.name)
+        .sort();
 
-      msg += categories[category]
-        .sort()
-        .map(name => `    ➥ ${fancyFont(name)}`)
-        .join("\n");
-
-      msg += "\n";
+      if (!names.length) continue;
+      msg += `\n${CATEGORY_EMOJIS[category] || "📁"} 『 ${fancyFont(category.toUpperCase())} 』 ✦ ${names.length}\n`;
+      msg += names.map(name => `    ➥ ${fancyFont(name)}`).join("\n") + "\n";
     }
 
     msg +=
 `\n━━━━━━━━━━━━━━━━━━
 ✨ Details: ${prefix}help <command>
 📌 Example: ${prefix}help test
-━━━━━━━━━━━━━━━━━━
-
 ✍️ Author : 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 `;
 
-    // Random GIF link (WhatsApp-compatible text fallback)
-    const randomGif =
-      GIF_URLS[Math.floor(Math.random() * GIF_URLS.length)];
-
+    const randomGif = GIF_URLS[Math.floor(Math.random() * GIF_URLS.length)];
     msg += `\n🎞️ Menu GIF: ${randomGif}`;
+
+    // WhatsApp legacy interactive reply buttons (Baileys 6.7.24).
+    // Button response IDs are parsed by messageHandler.js as command text.
+    if (!selectedCategory && sock?.sendMessage && jid) {
+      const buttons = [
+        {
+          buttonId: `${prefix}help all`,
+          buttonText: { displayText: "📚 ALL COMMANDS" },
+          type: 1
+        },
+        {
+          buttonId: `${prefix}help categories`,
+          buttonText: { displayText: "📂 CATEGORIES" },
+          type: 1
+        },
+        {
+          buttonId: `${prefix}help about`,
+          buttonText: { displayText: "ℹ️ ABOUT BOT" },
+          type: 1
+        }
+      ];
+
+      try {
+        return await sock.sendMessage(
+          jid,
+          {
+            text: msg,
+            footer: "RJ-SIYAM BOT • Select a button below",
+            buttons,
+            headerType: 1
+          },
+          event ? { quoted: event } : {}
+        );
+      } catch (error) {
+        // Keep the help command usable if WhatsApp rejects interactive buttons.
+        return reply(msg + "\n\n⚠️ এই WhatsApp client-এ interactive buttons সমর্থিত হয়নি।");
+      }
+    }
 
     return reply(msg);
   }
 };
-      
