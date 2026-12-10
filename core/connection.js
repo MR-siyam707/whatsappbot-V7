@@ -121,16 +121,26 @@ export async function connectToWhatsApp() {
   }
 
   let pairingStarted = false;
+  let pairingTimer = null;
 
-  sock.ev.on("connection.update", async update => {
-    const { connection, qr, lastDisconnect } = update;
-
-    // Request pairing code only once for this socket.
+  // Pairing-code mode does not depend on receiving a QR payload.
+  // Schedule the request shortly after socket creation instead.
+  const schedulePairing = () => {
     if (
-      qr &&
-      !pairingStarted &&
-      !state.creds.registered
+      pairingStarted ||
+      pairingTimer ||
+      state.creds.registered
     ) {
+      return;
+    }
+
+    pairingTimer = setTimeout(async () => {
+      pairingTimer = null;
+
+      if (pairingStarted || state.creds.registered) {
+        return;
+      }
+
       pairingStarted = true;
 
       try {
@@ -141,31 +151,44 @@ export async function connectToWhatsApp() {
         const code = await requestPairing(sock);
 
         if (!code) {
-          logger.error(
-            "Pairing code request returned no code."
-          );
           pairingStarted = false;
+          logger.error("Pairing code request returned no code.");
           return;
         }
 
         logger.success("PAIRING CODE GENERATED");
         logger.info(`CODE: ${code}`);
-
       } catch (error) {
         pairingStarted = false;
-
-        logger.error(
-          "Pairing code request failed:",
-          error
-        );
+        logger.error("Pairing code request failed:", error);
       }
+    }, 3000);
+  };
+
+  sock.ev.on("connection.update", async update => {
+    const { connection, lastDisconnect } = update;
+
+    // Some Baileys builds emit QR data only for QR-login mode.
+    // Connecting/QR updates both safely schedule the same one-time request.
+    if (connection === "connecting" || update.qr) {
+      schedulePairing();
     }
 
     if (connection === "open") {
+      if (pairingTimer) {
+        clearTimeout(pairingTimer);
+        pairingTimer = null;
+      }
+
       logger.success("WhatsApp connected successfully.");
     }
 
     if (connection === "close") {
+      if (pairingTimer) {
+        clearTimeout(pairingTimer);
+        pairingTimer = null;
+      }
+
       const statusCode =
         lastDisconnect?.error?.output?.statusCode;
 
@@ -189,8 +212,13 @@ export async function connectToWhatsApp() {
     }
   });
 
+  // Start the pairing flow without waiting for a QR event.
+  schedulePairing();
+
   logger.info(
-    "Waiting for WhatsApp QR event before requesting pairing code..."
+    state.creds.registered
+      ? "Registered WhatsApp session found; pairing code is not required."
+      : "Pairing code request scheduled."
   );
 
   return sock;
