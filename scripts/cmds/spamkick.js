@@ -10,7 +10,7 @@ const messageWindows = globalThis.whatsappSpamKickWindows ||
 const TIME_LIMIT = 80 * 1000;
 const MESSAGE_LIMIT = 14;
 
-function isAdminParticipant(participant) {
+function normalizeJid(value) {\n  return String(value || "").toLowerCase().replace(/:[0-9]+(?=@)/, "");\n}\n\nfunction isAdminParticipant(participant) {
   return participant?.admin === "admin" || participant?.admin === "superadmin";
 }
 
@@ -21,7 +21,7 @@ function getParticipant(metadata, identities) {
       participant.lid,
       participant.phoneNumber
     ].filter(Boolean);
-    return ids.some(id => identities.includes(String(id).toLowerCase()));
+    return ids.some(id => identities.includes(normalizeJid(id)));
   });
 }
 
@@ -109,7 +109,7 @@ export default {
       const senderIdentities = [
         senderJid,
         senderAltJid
-      ].filter(Boolean).map(id => String(id).toLowerCase());
+      ].filter(Boolean).map(normalizeJid);
 
       const sender = getParticipant(metadata, senderIdentities);
       if (!sender) return;
@@ -148,7 +148,7 @@ export default {
         return;
       }
 
-      const result = await sock.groupParticipantsUpdate(jid, [senderJid], "remove");
+      const result = await sock.groupParticipantsUpdate(jid, [normalizeJid(senderJid)], "remove");
       const update = Array.isArray(result) ? result[0] : result;
 
       if (update?.status && !["200", 200].includes(update.status)) {
