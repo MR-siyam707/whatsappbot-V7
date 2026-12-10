@@ -1,39 +1,16 @@
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import fs from "node:fs";
 import os from "node:os";
-import { execFileSync } from "node:child_process";
 import { AUTHOR } from "../../config.js";
 
 const LOCKED_AUTHOR = AUTHOR || "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦";
 let FONT_FAMILY = "sans-serif";
 
-function setupFonts() {
-    try {
-        const regular = execFileSync(
-            "fc-match",
-            ["-f", "%{file}", "DejaVu Sans"],
-            { encoding: "utf8" }
-        ).trim();
-
-        const bold = execFileSync(
-            "fc-match",
-            ["-f", "%{file}", "DejaVu Sans:style=Bold"],
-            { encoding: "utf8" }
-        ).trim();
-
-        if (regular && fs.existsSync(regular)) {
-            GlobalFonts.registerFromPath(regular, "SiyamDashboard");
-
-            if (bold && fs.existsSync(bold)) {
-                GlobalFonts.registerFromPath(bold, "SiyamDashboard");
-            }
-
-            FONT_FAMILY = '"SiyamDashboard"';
-        }
-    } catch (error) {
-        console.error("Font loading warning:", error.message);
-    }
-}
+// Railway containers may not include fontconfig/fc-match.
+// The canvas renderer's built-in sans-serif fallback keeps the status card working.
+const setupFonts = () => {
+    FONT_FAMILY = "sans-serif";
+};
 
 setupFonts();
 
