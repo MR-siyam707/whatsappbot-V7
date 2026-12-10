@@ -5,14 +5,12 @@ function unwrapMessage(message) {
 
   for (let i = 0; i < 8; i++) {
     if (!current) break;
-
     const next =
       current.ephemeralMessage?.message ||
       current.viewOnceMessage?.message ||
       current.viewOnceMessageV2?.message ||
       current.viewOnceMessageV2Extension?.message ||
       current.documentWithCaptionMessage?.message;
-
     if (!next) break;
     current = next;
   }
@@ -45,91 +43,92 @@ function getQuotedContext(message) {
 }
 
 function normalizeJid(value = "") {
-  return String(value)
-    .trim()
-    .toLowerCase()
-    .replace(/:\d+(?=@)/, "");
+  return String(value).trim().toLowerCase().replace(/:\\d+(?=@)/, "");
 }
 
-function getBotJid(sock) {
-  return normalizeJid(sock?.user?.id || "");
+function getBotIdentities(sock) {
+  return [
+    sock?.user?.id,
+    sock?.user?.lid,
+    sock?.user?.phoneNumber
+  ].filter(Boolean).map(normalizeJid);
 }
 
-async function deleteQuotedBotMessage({ sock, message, jid }) {
+async function deleteQuotedMessage({ sock, message, jid }) {
   const info = getQuotedContext(message);
-
   if (!info?.stanzaId) {
-    return { ok: false, reason: "missing" };
+    return { ok: false, reason: "missing-reply" };
   }
 
-  const botJid = getBotJid(sock);
-  const isPrivateChat = !String(jid || "").endsWith("@g.us");
-  const quotedParticipants = [info.participant, info.participantAlt]\n    .map(normalizeJid)\n    .filter(Boolean);
+  const isGroup = String(jid || "").endsWith("@g.us");
+  const participant = info.participant || info.participantAlt || null;
+  const participantIds = [info.participant, info.participantAlt]
+    .filter(Boolean)
+    .map(normalizeJid);
+  const botIds = getBotIdentities(sock);
+  const isBotMessage = participantIds.some(id => botIds.includes(id));
 
-  // In groups WhatsApp includes the original sender in participant.
-  // In a private chat, use fromMe:true; WhatsApp itself rejects deletion
-  // if the quoted message was not sent by this bot.
-  if (!isPrivateChat) {
-    if (!botJid || !quotedParticipants.includes(botJid)) {
-      return { ok: false, reason: "not-bot" };
-    }
+  // In groups, the original participant is required for deleting a
+  // message sent by another member. The bot must be a group admin.
+  // In a private chat, WhatsApp only lets the bot revoke its own messages.
+  if (isGroup && !participant) {
+    return { ok: false, reason: "unknown-sender" };
   }
 
-  const deleteKey = {
+  const key = {
     remoteJid: jid,
-    fromMe: true,
+    fromMe: isGroup ? isBotMessage : true,
     id: info.stanzaId
   };
 
-  if (!isPrivateChat) {
-    deleteKey.participant = botJid;
+  if (isGroup) {
+    key.participant = participant;
+    if (info.participantAlt) key.participantAlt = info.participantAlt;
   }
 
-  await sock.sendMessage(jid, { delete: deleteKey });
+  await sock.sendMessage(jid, { delete: key });
   return { ok: true };
 }
 
-async function sendMissingReply({ sock, message, jid }) {
-  return sock.sendMessage(
-    jid,
-    {
-      text:
-        "⚠️ 𝗠𝗜𝗦𝗦𝗜𝗡𝗚 𝗥𝗘𝗣𝗟𝗬\n" +
-        "───────────────\n" +
-        "» ❌ 𝗣𝗹𝗲𝗮𝘀𝗲 𝗿𝗲𝗽𝗹𝘆 𝘁𝗼 𝗮 𝗯𝗼𝘁 𝗺𝗲𝘀𝘀𝗮𝗴𝗲.\n" +
-        "───────────────\n" +
-        "» 👑 𝗕𝗢𝗧 𝗢𝗪𝗡𝗘𝗥 : 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍"
-    },
-    { quoted: message }
-  );
+function failureText(reason) {
+  if (reason === "missing-reply") {
+    return "⚠️ কোনো মেসেজে Reply করে ,unsend লিখুন।";
+  }
+  if (reason === "unknown-sender") {
+    return "❌ Reply করা মেসেজটির প্রেরক শনাক্ত করা যায়নি।";
+  }
+  return "❌ মেসেজটি ডিলিট করা যায়নি। গ্রুপে বটকে Admin করুন; ইনবক্সে শুধু বটের নিজের পাঠানো মেসেজ ডিলিট করা যায়।";
 }
 
 export default {
   config: {
     name: "unsend",
     aliases: ["u", "uns", "r"],
-    version: "1.6.0",
+    version: "1.7.0",
     author: "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦",
     countDown: 2,
     role: 0,
-    shortDescription: { en: "Unsend a bot message", bn: "বটের মেসেজ ডিলিট করুন" },
-    longDescription: { en: "Delete a message sent by this WhatsApp bot by replying to it." },
+    shortDescription: { en: "Delete a replied message", bn: "রিপ্লাই করা মেসেজ ডিলিট করুন" },
+    longDescription: { en: "Delete a bot message in private chat, or a group message when the bot has admin rights." },
     category: "box chat",
-    guide: "{pn} (reply to a bot message)"
+    guide: "{pn} (reply to a message)"
   },
 
   onStart: async function ({ sock, message, jid }) {
     try {
-      const result = await deleteQuotedBotMessage({ sock, message, jid });
-
+      const result = await deleteQuotedMessage({ sock, message, jid });
       if (!result.ok) {
-        return sendMissingReply({ sock, message, jid });
+        return sock.sendMessage(
+          jid,
+          { text: failureText(result.reason) },
+          { quoted: message }
+        );
       }
     } catch (error) {
       console.error("[UNSEND] Delete failed:", error);
       await sock.sendMessage(
         jid,
-        { text: "❌ | বটের মেসেজটি ডিলিট করা যায়নি।" },
+        { text: failureText("delete-failed") },
         { quoted: message }
       );
     }
@@ -145,7 +144,7 @@ export default {
     if (!silentWords.includes(text)) return;
 
     try {
-      await deleteQuotedBotMessage({ sock, message, jid });
+      await deleteQuotedMessage({ sock, message, jid });
     } catch (error) {
       console.error("[UNSEND AUTO] Delete failed:", error);
     }
