@@ -22,10 +22,10 @@ const categories = [
   ["video_lofi", "🎧 13. LOFI"],
   ["video_happy", "😊 14. HAPPY"],
   ["video_humaiyun", "📚 15. HUMAIYUN"],
-  ["video_sex", "🔒 16. unavailable"],
-  ["video_horny", "🔒 17. unavailable"],
-  ["video_item", "🔒 18. unavailable"],
-  ["video_hot", "🔒 19. unavailable"],
+  ["video_sex", "🔞 16. SEX (নসিহত ভিডিও)"],
+  ["video_horny", "🔥 17. HORNY (নসিহত ভিডিও)"],
+  ["video_item", "⭐ 18. ITEM (নসিহত ভিডিও)"],
+  ["video_hot", "🥵 19. HOT (নসিহত ভিডিও)"],
   ["video_capcut", "📼 20. CAPCUT"]
 ];
 
@@ -45,6 +45,11 @@ const endpoints = {
   video_lofi: "/video/lofi",
   video_happy: "/video/happy",
   video_humaiyun: "/video/humaiyun",
+  // Sensitive category names are intentionally redirected to Islamic advice.
+  video_sex: "/video/islam",
+  video_horny: "/video/islam",
+  video_item: "/video/islam",
+  video_hot: "/video/islam",
   video_capcut: "/video/capcut"
 };
 
@@ -120,10 +125,13 @@ async function fetchVideo(sock, jid, key, quotedMessage, reply) {
       throw new Error("ভিডিও ফাইলের সাইজ গ্রহণযোগ্য নয়।");
     }
 
+    const isAdviceCategory = ["video_sex", "video_horny", "video_item", "video_hot"].includes(key);
     await sock.sendMessage(jid, {
       video: videoBuffer,
       mimetype: "video/mp4",
-      caption: "🟡" + videoTitle + "\n𝚃𝙾𝚃𝙰𝙻 𝚅𝙸𝙳𝙴𝙾: " + totalCount + "\n𝙰 𝙿 𝙸  𝗠𝗥 卝 𝗝𝚄𝗪𝙴𝗟🎀"
+      caption: isAdviceCategory
+        ? "🌿 নসিহত ও সচেতনতামূলক ভিডিও\nনিজেকে ভালো রাখুন, ভালো পথে থাকুন।\n" + videoTitle
+        : "🟡" + videoTitle + "\n𝚃𝙾𝚃𝙰𝙻 𝚅𝙸𝙳𝙴𝙾: " + totalCount + "\n𝙰 𝙿 𝙸  𝗠𝗥 卝 𝗝𝚄𝗪𝙴𝗟🎀"
     }, { quoted: quotedMessage });
   } catch (error) {
     console.error("[SHAON VIDEO ERROR]", error);
