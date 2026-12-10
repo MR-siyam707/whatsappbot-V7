@@ -80,7 +80,7 @@ export default {
     guide: "{pn} [groupJid optional] অথবা {pn}all"
   },
 
-  onStart: async function ({ sock, message, jid, args = [], commandName, reply, isGroup }) {
+  onStart: async function ({ sock, message, jid, senderJid, args = [], commandName, reply, isGroup }) {
     const action = String(commandName || "out").toLowerCase();
 
     // ,outall ইনবক্স বা গ্রুপ—দুই জায়গা থেকেই সব গ্রুপে কাজ করবে।
@@ -127,7 +127,7 @@ export default {
 
       // কমান্ডটি গ্রুপে চালালে বট ইতিমধ্যে সেই গ্রুপ ছেড়ে থাকতে পারে,
       // তাই রিপোর্ট পাঠানোর জন্য ইনবক্সে পাঠানোর চেষ্টা করা হয়।
-      const ownerJid = sock.user?.id || jid;
+      const ownerJid = senderJid || jid;
       try {
         await sock.sendMessage(ownerJid, { text: summary });
       } catch {
