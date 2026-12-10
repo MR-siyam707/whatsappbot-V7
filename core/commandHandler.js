@@ -427,7 +427,14 @@ export async function loadCommands() {
 export async function handleCommand(context) {
   const { body, reply } = context;
 
-  if (!body) return;
+  if (!body) {
+    // Group subject-change notifications can arrive without text content.
+    // Run chat lifecycle hooks so moderation commands can process these events.
+    await runLifecycleHook("onAnyEvent", context);
+    await runLifecycleHook("onChat", context);
+    await runLifecycleHook("onEvent", context);
+    return;
+  }
 
   const prefixes = await getPrefixes(context);
 
