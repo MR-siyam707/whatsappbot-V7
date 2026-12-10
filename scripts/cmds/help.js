@@ -97,7 +97,7 @@ export default {
     const selectedCategory = categories[requested] ? requested : null;
 
     // Single command details (category shortcuts are handled above).
-    if (args[0] && !["all"].includes(requested) && !selectedCategory) {
+    if (args[0] && !["all", "next", "back"].includes(requested) && !/^\\d+$/.test(requested) && !selectedCategory) {
       const cmdName = requested.replace(/\.js$/i, "");
       const cmd =
         allCommands.get(cmdName) ||
