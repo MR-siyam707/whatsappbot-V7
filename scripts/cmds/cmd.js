@@ -251,11 +251,15 @@ export async function confirmPendingInstall(
     return false;
   }
 
-  const reactor = normalizeJid(reactorJid);
-  if (
-    reactor !== normalizeJid(pending.ownerJid) &&
-    reactor !== normalizeJid(pending.ownerAltJid)
-  ) {
+  const reactors = (Array.isArray(reactorJid) ? reactorJid : [reactorJid])
+    .map(normalizeJid)
+    .filter(Boolean);
+  const allowedReactors = [
+    normalizeJid(pending.ownerJid),
+    normalizeJid(pending.ownerAltJid)
+  ].filter(Boolean);
+
+  if (!reactors.some(reactor => allowedReactors.includes(reactor))) {
     return false;
   }
 
