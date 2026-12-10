@@ -8,7 +8,7 @@ import {
 } from "../../core/accessControl.js";
 
 function displayName(identities, savedName = "") {
-  if (savedName && !/^\\d+$/.test(savedName)) return savedName;
+  if (savedName && !/^\d+$/.test(savedName)) return savedName;
   const cache = globalThis.whatsappContactNames;
   if (cache instanceof Map) {
     for (const identity of identities) {
