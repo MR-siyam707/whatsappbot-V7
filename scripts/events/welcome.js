@@ -3,6 +3,7 @@
 // Advanced Welcome System for RJ-siyam WhatsApp Bot V5
 
 import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { registerCanvasFonts, getCanvasFont } from "../../core/canvasFonts.js";
 import { AUTHOR, CONFIG } from "../../config.js";
 import { getGroup } from "../../database/groups.js";
 
@@ -192,7 +193,7 @@ function drawCircleImage(ctx, image, x, y, size, borderColor, fallback = "U") {
     );
 
     ctx.fillStyle = borderColor;
-    ctx.font = `bold ${radius}px Arial`;
+    ctx.font = getCanvasFont(radius, "bold");
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(fallback, x, y);
@@ -204,7 +205,7 @@ function drawCircleImage(ctx, image, x, y, size, borderColor, fallback = "U") {
 function drawText(ctx, text, x, y, maxWidth, font, color) {
   ctx.save();
 
-  ctx.font = font;
+  ctx.font = font.includes("Arial") ? getCanvasFont(Number(font.match(/(\\d+)px/)?.[1] || 30), font.includes("bold") ? "bold" : "normal") : font;
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -232,6 +233,8 @@ async function createWelcomeCard({
   groupName,
   adderName
 }) {
+  await registerCanvasFonts();
+
   const width = 1200;
   const height = 700;
 
@@ -313,7 +316,7 @@ async function createWelcomeCard({
   welcomeGradient.addColorStop(0.5, "#10b981");
   welcomeGradient.addColorStop(1, "#ec4899");
 
-  ctx.font = 'bold 82px Arial';
+  ctx.font = getCanvasFont(82, "bold");
   ctx.fillStyle = welcomeGradient;
   ctx.textAlign = "center";
 
@@ -353,7 +356,7 @@ async function createWelcomeCard({
   // Added by
   ctx.textAlign = "right";
   ctx.fillStyle = "#60a5fa";
-  ctx.font = 'bold 22px Arial';
+  ctx.font = getCanvasFont(22, "bold");
 
   ctx.fillText(
     `Added by: ${shorten(adderName, 22)}`,
@@ -364,7 +367,7 @@ async function createWelcomeCard({
   // Bottom user label
   ctx.textAlign = "left";
   ctx.fillStyle = "#34d399";
-  ctx.font = 'bold 23px Arial';
+  ctx.font = getCanvasFont(23, "bold");
 
   ctx.fillText(
     shorten(userName, 20),
@@ -375,7 +378,7 @@ async function createWelcomeCard({
   // Footer
   ctx.textAlign = "right";
   ctx.fillStyle = "rgba(255,255,255,0.65)";
-  ctx.font = "16px Arial";
+  ctx.font = getCanvasFont(16, "normal");
 
   ctx.fillText(
     "© RJ-siyam WhatsApp Bot V5",
