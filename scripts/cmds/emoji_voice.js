@@ -1,4 +1,3 @@
-
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 // WhatsApp Emoji Voice Auto Reply
 
@@ -52,36 +51,29 @@ const emojiAudioMap = {
   "😓": ["https://files.catbox.moe/zh3mdg.mp3"],
   "🤧": ["https://files.catbox.moe/zh3mdg.mp3"],
   "🙄": ["https://files.catbox.moe/vgzkeu.mp3"],
-
   "good night": ["https://files.catbox.moe/i29m4q.mp3"],
   "গুড নাইট": ["https://files.catbox.moe/i29m4q.mp3"],
   "good morning": ["https://files.catbox.moe/8gzqx5.mp3"],
   "গুড মর্নিং": ["https://files.catbox.moe/8gzqx5.mp3"],
-
   "siyam": ["https://files.catbox.moe/9w6moo.mp3"],
   "সিয়াম ভাই": ["https://files.catbox.moe/9w6moo.mp3"],
   "সিয়াম": ["https://files.catbox.moe/9w6moo.mp3"],
   "সিয়া.ম": ["https://files.catbox.moe/9w6moo.mp3"],
-  "@পি্ঁচ্চি্ঁ উ্ঁদ্ঁয়্ঁ তা্ঁহ্ঁ": ["https://files.catbox.moe/cciqsq.mp4"],
+  "@ri_siyam": ["https://files.catbox.moe/cciqsq.mp4"],
   "@everyone": ["https://files.catbox.moe/stcply.mp3"],
   "নিঝুম": ["https://files.catbox.moe/3u6shs.mp3"],
-
   "👍": ["https://files.catbox.moe/4ojlc3.mp4"]
 };
 
-// সব ট্রিগার lowercase করে রাখা
 const normalizedMap = new Map(
-  Object.entries(emojiAudioMap).map(([key, urls]) => [
-    key.trim().toLowerCase(),
-    urls
-  ])
+  Object.entries(emojiAudioMap).map(([key, urls]) => [key.trim().toLowerCase(), urls])
 );
 
 export default {
   config: {
     name: "emoji_voice",
     aliases: ["emojivoice", "emvoice"],
-    version: "2.0.2-wa",
+    version: "2.1.0-wa",
     author: AUTHOR,
     countDown: 5,
     role: 0,
@@ -91,83 +83,59 @@ export default {
     usage: "যেকোনো সেট করা Emoji পাঠাও"
   },
 
-  onStart: async ({ reply }) => {
-    await reply(
-      "🎙️ Emoji Voice System চালু আছে!\n\n" +
-      "যেকোনো সেট করা Emoji অথবা নির্দিষ্ট শব্দ পাঠালেই অটোমেটিক ভয়েস পাবে।"
+  onStart: async ({ sock, jid, message, reply }) => {
+    return sock.sendMessage(
+      jid,
+      { text: "🎙️ Emoji Voice System চালু আছে!\n\nযেকোনো সেট করা Emoji অথবা নির্দিষ্ট শব্দ পাঠালেই অটোমেটিক ভয়েস পাবে।" },
+      { quoted: message }
     );
   },
 
-  onChat: async ({ sock, jid, senderJid, body, event, reply }) => {
-    if (!sock || !jid || !body) return;
+  onChat: async ({ sock, jid, senderJid, body, message, reply }) => {
+    if (!sock || !jid || !body || message?.key?.fromMe) return;
 
-    const triggerKey = body.trim().toLowerCase();
+    const triggerKey = String(body).trim().toLowerCase();
     if (!triggerKey) return;
-
     const audioList = normalizedMap.get(triggerKey);
     if (!audioList?.length) return;
 
-    const sender = senderJid || jid;
-    const cooldownKey = `${sender}_${triggerKey}`;
+    const cooldownKey = `${senderJid || jid}_${triggerKey}`;
     const now = Date.now();
-
     const expiresAt = cooldowns.get(cooldownKey);
-
     if (expiresAt && now < expiresAt) return;
 
-    const audioUrl =
-      audioList[Math.floor(Math.random() * audioList.length)];
-
+    const audioUrl = audioList[Math.floor(Math.random() * audioList.length)];
     try {
-      const response = await fetch(audioUrl, {
-        signal: AbortSignal.timeout(15000)
-      });
-
-      if (!response.ok) {
-        throw new Error(`Audio download failed: HTTP ${response.status}`);
-      }
+      const response = await fetch(audioUrl, { signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new Error(`Audio download failed: HTTP ${response.status}`);
 
       const buffer = Buffer.from(await response.arrayBuffer());
-
-      if (!buffer.length) {
-        throw new Error("Downloaded audio is empty");
+      if (!buffer.length || buffer.length > 12 * 1024 * 1024) {
+        throw new Error("Downloaded media is empty or too large");
       }
 
       const isMp4 = new URL(audioUrl).pathname.toLowerCase().endsWith(".mp4");
-
       if (isMp4) {
         await sock.sendMessage(
           jid,
-          {
-            video: buffer,
-            mimetype: "video/mp4"
-          },
-          event ? { quoted: event } : {}
+          { video: buffer, mimetype: "video/mp4" },
+          message ? { quoted: message } : {}
         );
       } else {
         await sock.sendMessage(
           jid,
-          {
-            audio: buffer,
-            mimetype: "audio/mpeg",
-            ptt: false
-          },
-          event ? { quoted: event } : {}
+          { audio: buffer, mimetype: "audio/mpeg", ptt: false },
+          message ? { quoted: message } : {}
         );
       }
-
-      // সফলভাবে পাঠানোর পর cooldown চালু
       cooldowns.set(cooldownKey, Date.now() + COOLDOWN_TIME);
-
     } catch (error) {
-      console.error("[EMOJI VOICE ERROR]", error);
-
+      console.error("[EMOJI VOICE ERROR]", error?.message || error);
       if (typeof reply === "function") {
         await reply("❌ ভয়েস পাঠানো যায়নি। পরে আবার চেষ্টা করো।").catch(() => {});
       }
     }
 
-    // পুরোনো cooldown পরিষ্কার
     if (cooldowns.size > 1000) {
       for (const [key, expiry] of cooldowns) {
         if (Date.now() >= expiry) cooldowns.delete(key);
