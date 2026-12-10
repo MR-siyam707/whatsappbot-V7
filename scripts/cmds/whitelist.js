@@ -40,7 +40,7 @@ export default {
       let targets = [];
       if (Array.isArray(mentionedJid) && mentionedJid.length) targets = mentionedJid;
       else if (quotedSenderJid) targets = [quotedSenderJid];
-      else targets = args.slice(1).filter(value => /^\\d{5,20}$/.test(value) || value.includes("@"));
+      else targets = args.slice(1).filter(value => /^\d{5,20}$/.test(value) || value.includes("@"));
 
       targets = [...new Set(targets.map(normalizeTarget).filter(Boolean))];
       if (!targets.length) return reply("» ⚠️ UID দিন, কাউকে Tag করুন অথবা তার মেসেজে Reply দিন।");
@@ -67,7 +67,7 @@ export default {
       let targets = [];
       if (Array.isArray(mentionedJid) && mentionedJid.length) targets = mentionedJid;
       else if (quotedSenderJid) targets = [quotedSenderJid];
-      else targets = args.slice(1).filter(value => /^\\d{5,20}$/.test(value) || value.includes("@"));
+      else targets = args.slice(1).filter(value => /^\d{5,20}$/.test(value) || value.includes("@"));
 
       targets = [...new Set(targets.map(normalizeTarget).filter(Boolean))];
       if (!targets.length) return reply("» ⚠️ UID দিন, কাউকে Tag করুন অথবা তার মেসেজে Reply দিন।");
