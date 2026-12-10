@@ -394,27 +394,18 @@ export default {
                 ? drawDesign1(targetID, targetName, avatar)
                 : drawDesign2(targetID, targetName, avatar);
 
+            console.info("[UID] Sending UID card:", targetID);
+
             await sock.sendMessage(
                 jid,
                 {
-                    interactive: {
-                        header: {
-                            image: imageBuffer
-                        },
-                        body: "",
-                        nativeFlow: {
-                            buttons: [
-                                {
-                                    type: "cta_copy",
-                                    text: targetID,
-                                    code: targetID
-                                }
-                            ]
-                        }
-                    }
+                    image: imageBuffer,
+                    caption: targetID
                 },
                 { quoted: message }
             );
+
+            console.info("[UID] UID card sent successfully:", targetID);
 
         } catch (error) {
             console.error("WhatsApp UID Error:", error);
