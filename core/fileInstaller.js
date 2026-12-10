@@ -365,8 +365,11 @@ export async function installFileFromWhatsApp(context) {
   }
 }
 
-export async function handleFileInstallReaction({ sock, message, reaction }) {
-  const promptId = reaction?.key?.id;
+export async function handleFileInstallReaction({ sock, key, reaction }) {
+  // Baileys messages.reaction payload:
+  // key = the message that received the reaction,
+  // reaction.key = the sender's reaction-message key.
+  const promptId = key?.id;
   const emoji = String(reaction?.text || "").trim();
 
   if (!promptId || !emoji) return false;
@@ -374,8 +377,14 @@ export async function handleFileInstallReaction({ sock, message, reaction }) {
   const operation = pendingReplacements.get(promptId);
   if (!operation) return false;
 
-  const chat = message?.key?.remoteJid || "";
-  const sender = getSenderIdentity(message);
+  const chat = key?.remoteJid || "";
+  const reactionSenderKey = reaction?.key || {};
+  const sender = normalizeWhatsAppId(
+    reactionSenderKey.participant ||
+    reactionSenderKey.remoteJidAlt ||
+    reactionSenderKey.remoteJid ||
+    ""
+  );
 
   if (chat !== operation.jid || sender !== operation.sender) {
     return false;
