@@ -106,13 +106,18 @@ async function startBot() {
             const backupDir = `${CONFIG.SESSION_DIR}.rejected-${Date.now()}`;
 
             if (await fs.pathExists(CONFIG.SESSION_DIR)) {
-              await fs.move(CONFIG.SESSION_DIR, backupDir);
+              await fs.ensureDir(backupDir);
+              await fs.copy(CONFIG.SESSION_DIR, backupDir, {
+                overwrite: true,
+                errorOnExist: false
+              });
+              await fs.emptyDir(CONFIG.SESSION_DIR);
               logger.warn(
                 `Rejected session backed up to ${backupDir}`
               );
+            } else {
+              await fs.ensureDir(CONFIG.SESSION_DIR);
             }
-
-            await fs.ensureDir(CONFIG.SESSION_DIR);
             logger.warn(
               "Starting with a clean WhatsApp session to generate a fresh pairing code."
             );
