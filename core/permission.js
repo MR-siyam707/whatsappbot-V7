@@ -9,6 +9,7 @@ import {
   normalizeWhatsAppId,
   getConfiguredRole
 } from "../config.js";
+import { isOperator } from "./accessControl.js";
 
 import { COMMAND_CONFIG } from "../configCommands.js";
 import { getOrFetchGroupMetadata } from "./groupMetadataCache.js";
@@ -115,10 +116,12 @@ export async function checkPermission(context, commandConfig = {}) {
   ].filter(Boolean);
 
   const owner = isOwner(...identities);
-  const botAdmin = owner || isBotAdmin(...identities);
+  const operator = await isOperator(...identities);
+  const botAdmin = owner || isBotAdmin(...identities) || operator;
   const groupAdmin = await isGroupAdmin(context, identities);
 
   let roleLevel = getConfiguredRole(...identities);
+  if (operator && roleLevel < 2) roleLevel = 2;
 
   if (groupAdmin && roleLevel < 1) {
     roleLevel = 1;
