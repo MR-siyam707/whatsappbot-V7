@@ -43,7 +43,7 @@ async function getBackground() {
 }
 
 function drawNameLabel(ctx, value, x, y) {
-  const name = String(value || "Friend").replace(/[\\r\\n]/g, " ").trim().slice(0, 22);
+  const name = String(value || "Friend").replace(/[\r\n]/g, " ").trim().slice(0, 22);
   ctx.save();
   ctx.fillStyle = "rgba(35, 15, 30, 0.78)";
   ctx.beginPath();
