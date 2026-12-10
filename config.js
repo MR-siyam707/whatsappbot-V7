@@ -1,7 +1,7 @@
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 // ============================================================
-// CENTRAL WHATSAPP BOT CONFIGURATION
-// All identity, permissions and runtime settings are managed here.
+// central whatsapp bot configuration
+// all identity, permissions and runtime settings are managed here.
 // ============================================================
 
 import path from "path";
@@ -11,7 +11,7 @@ export const AUTHOR = "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦";
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 // ------------------------------------------------------------
-// 01. BOT IDENTITY
+// 01. bot identity
 // ------------------------------------------------------------
 export const BOT_SETTINGS = Object.freeze({
   NAME: "RJ-siyam whatsapp-botV5",
@@ -20,14 +20,14 @@ export const BOT_SETTINGS = Object.freeze({
   PREFIX: ",",
   PHONE_NUMBER: "01780127593",
 
-  // WhatsApp connection / pairing
+  // whatsapp connection / pairing
   PAIRING_ENABLED: true,
   PAIRING_CODE_LENGTH: 8,
   SHOW_PAIRING_PHONE: true
 });
 
 // ------------------------------------------------------------
-// 02. OWNER — FULL PERMISSIONS
+// 02. owner — full permissions
 // ------------------------------------------------------------
 export const OWNER_SETTINGS = Object.freeze({
   NAME: "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍",
@@ -38,7 +38,7 @@ export const OWNER_SETTINGS = Object.freeze({
 });
 
 // ------------------------------------------------------------
-// 03. BOSS — FULL PERMISSIONS (same level as Owner)
+// 03. boss — full permissions (same level as owner)
 // ------------------------------------------------------------
 export const BOSS_SETTINGS = Object.freeze({
   NUMBERS: [],
@@ -46,7 +46,7 @@ export const BOSS_SETTINGS = Object.freeze({
 });
 
 // ------------------------------------------------------------
-// 04. BOT ADMIN / DEVELOPER / MODERATOR
+// 04. bot admin / developer / moderator
 // ------------------------------------------------------------
 export const ADMIN_SETTINGS = Object.freeze({
   NUMBERS: [
@@ -55,14 +55,14 @@ export const ADMIN_SETTINGS = Object.freeze({
   UIDS: [
     "15518304043117"
   ],
-  DEVELOPER_NUMBERS: [],
-  DEVELOPER_UIDS: [],
-  MOD_NUMBERS: [],
-  MOD_UIDS: []
+  DEVELOPER_NUMBERS: ["demo-number"],
+  DEVELOPER_UIDS: ["demo-uid"],
+  MOD_NUMBERS: ["demo-number"],
+  MOD_UIDS: ["demo-uid"]
 });
 
 // ------------------------------------------------------------
-// 05. GROUP ADMIN — GROUP-LEVEL PERMISSIONS
+// 05. group admin — group-level permissions
 // ------------------------------------------------------------
 export const GROUP_ADMIN_SETTINGS = Object.freeze({
   NUMBERS: [],
@@ -72,7 +72,7 @@ export const GROUP_ADMIN_SETTINGS = Object.freeze({
 });
 
 // ------------------------------------------------------------
-// 06. WHITELIST — ALLOWED USERS
+// 06. whitelist — allowed users
 // ------------------------------------------------------------
 export const WHITELIST_SETTINGS = Object.freeze({
   NUMBERS: [
@@ -85,15 +85,15 @@ export const WHITELIST_SETTINGS = Object.freeze({
 });
 
 // ------------------------------------------------------------
-// 07. ACCESS CONTROL
+// 07. access control
 // ------------------------------------------------------------
 export const ACCESS_SETTINGS = Object.freeze({
   ALL_GROUPS: true,
   INBOX: true,
 
-  // ON  = only configured Bot Admins / Owner / Boss can use commands,
+  // on  = only configured bot admins / owner / boss can use commands,
   //       both with prefix and without prefix.
-  // OFF = everyone may use both command styles, subject to command roles.
+  // off = everyone may use both command styles, subject to command roles.
   NO_PREFIX_MODE: false,
 
   MESSAGE_MODE: "all",
@@ -114,7 +114,7 @@ export const ACCESS_SETTINGS = Object.freeze({
 });
 
 // ------------------------------------------------------------
-// 08. PREFIX / COMMAND SETTINGS
+// 08. prefix / command settings
 // ------------------------------------------------------------
 export const COMMAND_SETTINGS = Object.freeze({
   PREFIX: BOT_SETTINGS.PREFIX,
@@ -126,7 +126,7 @@ export const COMMAND_SETTINGS = Object.freeze({
 });
 
 // ------------------------------------------------------------
-// 09. LIMITS / SAFETY
+// 09. limits / safety
 // ------------------------------------------------------------
 export const LIMIT_SETTINGS = Object.freeze({
   PRIVATE_COMMAND_LIMIT: 10,
@@ -135,7 +135,7 @@ export const LIMIT_SETTINGS = Object.freeze({
 });
 
 // ------------------------------------------------------------
-// 10. SYSTEM / DATABASE PATHS
+// 10. system / database paths
 // ------------------------------------------------------------
 export const SYSTEM_SETTINGS = Object.freeze({
   SESSION_DIR: path.join(ROOT_DIR, "session"),
@@ -153,7 +153,7 @@ export const DATABASE_SETTINGS = Object.freeze({
 });
 
 // ------------------------------------------------------------
-// 11. ID NORMALIZATION — PHONE NUMBER / JID / LID
+// 11. id normalization — phone number / jid / lid
 // ------------------------------------------------------------
 export function normalizeNumber(value = "") {
   let number = String(value ?? "")
@@ -251,7 +251,7 @@ const BOT_ADMINS = normalizeList([
 ]);
 
 // ------------------------------------------------------------
-// 12. ROLE / PERMISSION HELPERS
+// 12. role / permission helpers
 // ------------------------------------------------------------
 export function isOwner(...ids) {
   const candidates = normalizeList(ids.flat());
@@ -288,8 +288,8 @@ export function isWhitelisted(...ids) {
 }
 
 // ------------------------------------------------------------
-// 13. LEGACY + CENTRAL CONFIG EXPORTS
-// Keep existing project imports compatible.
+// 13. legacy + central config exports
+// keep existing project imports compatible.
 // ------------------------------------------------------------
 export const CONFIG = Object.freeze({
   BOT_NAME: BOT_SETTINGS.NAME,
