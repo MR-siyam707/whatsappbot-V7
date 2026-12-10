@@ -1,5 +1,5 @@
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
-// TikSitam - Random romantic video collection with reply-to-next support.
+// TikSiyam - Random romantic video collection with reply-to-next support.
 
 import axios from "axios";
 import { randomUUID } from "node:crypto";
@@ -83,7 +83,7 @@ async function removeMessage(sock, jid, key) {
   try {
     await sock.sendMessage(jid, { delete: key });
   } catch (error) {
-    console.warn("[TIKSITAM] Loading message delete failed:", error.message);
+    console.warn("[TIKSIYAM] Loading message delete failed:", error.message);
   }
 }
 
@@ -134,7 +134,7 @@ async function sendNext({ sock, jid, message, session }) {
         video,
         mimetype: "video/mp4",
         caption,
-        fileName: "tiksitam-" + randomUUID().slice(0, 8) + ".mp4"
+        fileName: "tiksiyam-" + randomUUID().slice(0, 8) + ".mp4"
       },
       message ? { quoted: message } : {}
     );
@@ -142,7 +142,7 @@ async function sendNext({ sock, jid, message, session }) {
     if (sent?.key?.id) remember(sent.key.id, session);
     return sent;
   } catch (error) {
-    console.error("[TIKSITAM] Video send failed:", error.response?.status || "", error.message);
+    console.error("[TIKSIYAM] Video send failed:", error.response?.status || "", error.message);
     await sock.sendMessage(
       jid,
       { text: "❌ ভিডিওটি এখন পাঠানো যাচ্ছে না। একটু পরে আবার চেষ্টা করো।" },
@@ -156,7 +156,7 @@ async function sendNext({ sock, jid, message, session }) {
 
 export default {
   config: {
-    name: "tiksitam",
+    name: "tiksiyam",
     aliases: ["tiksit", "sitam"],
     version: "1.0.0",
     author: AUTHOR,
@@ -175,12 +175,12 @@ export default {
 
   onReply: async ({ sock, jid, message, quotedMessageId, body, reply }) => {
     if (String(body || "").trim().toLowerCase() !== "next") {
-      return reply("➡️ পরের ভিডিও পেতে আগের TikSitam ভিডিওতে Reply করে শুধু next লিখো।");
+      return reply("➡️ পরের ভিডিও পেতে আগের TikSiyam ভিডিওতে Reply করে শুধু next লিখো।");
     }
 
     const session = sessions.get(quotedMessageId);
     if (!session) {
-      return reply("❌ এই ভিডিওর সেশন পাওয়া যায়নি। আবার ,tiksitam লিখে শুরু করো।");
+      return reply("❌ এই ভিডিওর সেশন পাওয়া যায়নি। আবার ,tiksiyam লিখে শুরু করো।");
     }
 
     return sendNext({ sock, jid, message, session });
