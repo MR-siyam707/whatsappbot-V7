@@ -327,6 +327,11 @@ const BOT_ADMINS = normalizeList([
 ...ADMIN_IDS
 ]);
 
+// Legacy named exports required by existing command modules.
+export const MAIN_OWNER = OWNER_NUMBER;
+export const BOT_ADMIN_IDS = BOT_ADMINS;
+
+
 
 // ⚝─⭒ 𝚊𝚌𝚌𝚎𝚜𝚜 𝚏𝚞𝚗𝚌𝚝𝚒𝚘𝚗𝚜 ⭒─⚝
 
