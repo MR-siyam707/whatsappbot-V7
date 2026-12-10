@@ -140,11 +140,11 @@ export default {
     return sent;
   },
 
-  onReply: async function ({ sock, jid, senderJid, body, permission, Reply, reply }) {
-    const session = Reply;
+  onReply: async function ({ sock, jid, senderJid, body, permission, quotedMessageId, reply }) {
+    const session = replySessions.get(quotedMessageId);
     if (!session || session.jid !== jid) return;
     if (Date.now() - session.createdAt > PAGE_TTL) {
-      replySessions.delete(session.messageId);
+      replySessions.delete(quotedMessageId);
       return reply("⌛ এই গ্রুপ তালিকার মেয়াদ শেষ। আবার ,join লিখুন।");
     }
 
