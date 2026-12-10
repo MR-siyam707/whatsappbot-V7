@@ -169,6 +169,9 @@ function drawInfoCard(data, profile, phase = 0) {
   text(ctx, "ULTRA SYSTEM • LIVE HOST INFORMATION", 104, 164, 25, "#65eaff", true);
 
   // Bright orbiting daylight rings around the profile photo.
+  const cx = 1190;
+  const cy = 455;
+  const radius = 188;
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, radius + 15, 0, Math.PI * 2);
