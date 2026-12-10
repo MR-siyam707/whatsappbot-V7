@@ -187,7 +187,7 @@ ${selectedCategory ? "📂 Category : " + selectedCategory.toUpperCase() + "\n" 
 
     pageCommands.forEach((cmd, index) => {
       const number = (page - 1) * pageSize + index + 1;
-      msg += `${String(number).padStart(2, "0")}. ➥ ${fancyFont(cmd.config.name)}\\n`;
+      msg += `${String(number).padStart(2, "0")}. ➥ ${fancyFont(cmd.config.name)}\n`;
     });
 
     msg +=
@@ -207,7 +207,7 @@ https://wa.me/8801789138157
 `;
 
     const randomGif = GIF_URLS[Math.floor(Math.random() * GIF_URLS.length)];
-    msg += `\\n🎞️ Menu GIF: ${randomGif}`;
+    msg += `\n🎞️ Menu GIF: ${randomGif}`;
 
     return reply(msg);
   }
