@@ -4,9 +4,13 @@ import { AUTHOR } from "../../config.js";
 import { registerCanvasFonts, getCanvasFont } from "../../core/canvasFonts.js";
 
 const BACKGROUND_URL = "https://i.ibb.co/HpXZtX2t/fd52b9bc7357.jpg";
-function getTarget(context) {
+function getTarget(context, args = []) {
   const info = context.message.message?.extendedTextMessage?.contextInfo;
-  return info?.participant || info?.participantAlt || context.mentionedJid?.[0] || context.senderJid;
+  const quoted = info?.participant || info?.participantAlt;
+  if (quoted) return quoted;
+  if (context.mentionedJid?.[0]) return context.mentionedJid[0];
+  const number = args.find(value => /^\\d{7,15}$/.test(value));
+  return number ? `${number}@s.whatsapp.net` : context.senderJid;
 }
 async function avatar(sock, jid) {
   try { return await loadImage(await sock.profilePictureUrl(jid, "image")); } catch { return null; }
@@ -25,10 +29,10 @@ async function nameFor(context, jid) {
 export default {
   config: { name: "propose", aliases: ["প্রপোজ"], version: "3.1", author: AUTHOR, countDown: 10, role: 0, category: "fun", description: "Create a fun propose card with two WhatsApp profile pictures.", guide: "{pn} (reply / mention)" },
   async onStart(context) {
-    const { sock, jid, message, reply } = context;
+    const { sock, jid, message, reply, args = [] } = context;
     await registerCanvasFonts();
     const senderName = await nameFor(context, context.senderJid);
-    const targetJid = getTarget(context);
+    const targetJid = getTarget(context, args);
     const targetName = await nameFor(context, targetJid);
     try {
       const [bg, senderAvatar, targetAvatar] = await Promise.all([
