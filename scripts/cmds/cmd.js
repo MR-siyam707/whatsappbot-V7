@@ -393,10 +393,10 @@ export default {
           await fs.ensureDir(CONFIG.COMMAND_DIR);
           const files = (await fs.readdir(CONFIG.COMMAND_DIR))
             .filter(file => file.endsWith(".js"))
-            .filter(file => !file.match(/eg\\.js$/i))
+            .filter(file => !file.match(/eg\.js$/i))
             .filter(file =>
               process.env.NODE_ENV === "development" ||
-              !file.match(/dev\\.js$/i)
+              !file.match(/dev\.js$/i)
             )
             .sort();
 
