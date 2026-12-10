@@ -25,6 +25,7 @@ const pendingReplacements = new Map();
 
 const MAX_FILE_BYTES = 512 * 1024;
 const CONFIRMATION_TTL = 5 * 60 * 1000;
+const MAX_PENDING_REPLACEMENTS = 30;
 const VALID_FILE_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}\.js$/;
 
 function unwrapContent(message) {
@@ -243,6 +244,14 @@ async function commitStagedFile(operation, sock) {
 
 export async function installFileFromWhatsApp(context) {
   const { sock, event, args = [], reply } = context;
+
+  // Expire abandoned confirmations and keep the pending queue bounded.
+  for (const [id, pending] of pendingReplacements.entries()) {
+    if (Date.now() - pending.createdAt > CONFIRMATION_TTL) {
+      pendingReplacements.delete(id);
+      await fs.remove(pending.tempPath).catch(() => {});
+    }
+  }
   const document = getDocument(event);
 
   if (!document) {
@@ -346,6 +355,10 @@ export async function installFileFromWhatsApp(context) {
     if (!promptId) {
       await fs.remove(tempPath);
       throw new Error("Could not create a reaction confirmation message.");
+    }
+
+    if (pendingReplacements.size >= MAX_PENDING_REPLACEMENTS) {
+      pendingReplacements.delete(pendingReplacements.keys().next().value);
     }
 
     pendingReplacements.set(promptId, operation);
