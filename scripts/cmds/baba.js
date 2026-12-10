@@ -102,8 +102,9 @@ export default {
     guide: ",baba | কোনো মেসেজে reply দিয়ে ,baba | reply দিয়ে ,baba on | ,baba off"
   },
 
-  onStart: async function ({ sock, message, jid, args = [], pushName, senderJid, reply }) {
-    const subCommand = String(args[0] || "").toLowerCase();
+  onStart: async function ({ sock, message, jid, args = [], pushName, commandName, reply }) {
+    const aliasAction = String(commandName || "").toLowerCase();
+    const subCommand = String(args[0] || (aliasAction === "babaon" ? "on" : aliasAction === "babaoff" ? "off" : "")).toLowerCase();
     const senderName = pushName || "COMMANDER USER";
 
     if (subCommand === "on") {
