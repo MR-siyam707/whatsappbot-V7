@@ -361,15 +361,15 @@ async function createWelcomeMedia(data, mediaType) {
         drawFrame(ctx, frame, data);
         await fs.writeFile(path.join(tempDir, `frame-${String(frame).padStart(3, "0")}.png`), canvas.toBuffer("image/png"));
       }
-      const gifPath = path.join(tempDir, "welcome.gif");
+      const gifPath = path.join(tempDir, "welcome.mp4");
       await execFileAsync(ffmpegPath, [
         "-y", "-framerate", String(FRAME_RATE), "-i", path.join(tempDir, "frame-%03d.png"),
-        "-vf", "fps=12,scale=1280:-1:flags=lanczos", "-loop", "0", gifPath
+        "-vf", "fps=12,scale=1280:-1:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-movflags", "+faststart", "-an", gifPath
       ], { timeout: 60000, maxBuffer: 10 * 1024 * 1024 });
-      return { buffer: await fs.readFile(gifPath), mimetype: "image/gif" };
+      return { buffer: await fs.readFile(gifPath), mimetype: "video/mp4", animated: true };
     }
     drawFrame(ctx, 0, data);
-    return { buffer: canvas.toBuffer("image/png"), mimetype: "image/png" };
+    return { buffer: canvas.toBuffer("image/png"), mimetype: "image/png", animated: false };
   } finally {
     await fs.remove(tempDir).catch(() => {});
   }
