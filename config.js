@@ -1,8 +1,7 @@
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 // ============================================================
-// CENTRAL BOT CONFIGURATION
-// All bot identity, roles and runtime switches live in this file.
-// Keep phone numbers as strings. Use WhatsApp LID values in UID lists.
+// CENTRAL WHATSAPP BOT CONFIGURATION
+// All identity, permissions and runtime settings are managed here.
 // ============================================================
 
 import path from "path";
@@ -17,54 +16,49 @@ const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const BOT_SETTINGS = Object.freeze({
   NAME: "RJ-siyam whatsapp-botV5",
   VERSION: "5.0.0",
+  LANGUAGE: "en",
   PREFIX: ",",
-
-  // Existing bot number moved from the deployment environment.
   PHONE_NUMBER: "01780127593",
 
-  // Pairing / connection
+  // WhatsApp connection / pairing
   PAIRING_ENABLED: true,
   PAIRING_CODE_LENGTH: 8,
   SHOW_PAIRING_PHONE: true
 });
 
 // ------------------------------------------------------------
-// 02. OWNER IDENTITY — FULL PERMISSIONS
+// 02. OWNER — FULL PERMISSIONS
 // ------------------------------------------------------------
 export const OWNER_SETTINGS = Object.freeze({
+  NAME: "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍",
   NUMBERS: [
     "01789138157"
   ],
-
-  UIDS: [
-    // Add Owner WhatsApp LID / UID here.
-  ]
+  UIDS: []
 });
 
 // ------------------------------------------------------------
-// 03. BOSS IDENTITY — FULL PERMISSIONS (same level as Owner)
+// 03. BOSS — FULL PERMISSIONS (same level as Owner)
 // ------------------------------------------------------------
 export const BOSS_SETTINGS = Object.freeze({
-  NUMBERS: [
-    // Add Boss phone numbers here.
-  ],
-
-  UIDS: [
-    // Add Boss WhatsApp LID / UID here.
-  ]
+  NUMBERS: [],
+  UIDS: []
 });
 
 // ------------------------------------------------------------
-// 04. BOT ADMIN — ADMINISTRATIVE PERMISSIONS
+// 04. BOT ADMIN / DEVELOPER / MODERATOR
 // ------------------------------------------------------------
 export const ADMIN_SETTINGS = Object.freeze({
   NUMBERS: [
-    // Add Admin phone numbers here.
+    "01789138157"
   ],
-
   UIDS: [
     "15518304043117"
-  ]
+  ],
+  DEVELOPER_NUMBERS: [],
+  DEVELOPER_UIDS: [],
+  MOD_NUMBERS: [],
+  MOD_UIDS: []
 });
 
 // ------------------------------------------------------------
@@ -72,63 +66,82 @@ export const ADMIN_SETTINGS = Object.freeze({
 // ------------------------------------------------------------
 export const GROUP_ADMIN_SETTINGS = Object.freeze({
   NUMBERS: [],
-
   UIDS: [
     "15518304043117"
   ]
 });
 
 // ------------------------------------------------------------
-// 06. WHITELIST — ALLOWED USERS, NOT AUTOMATIC BOT ADMINS
+// 06. WHITELIST — ALLOWED USERS
 // ------------------------------------------------------------
 export const WHITELIST_SETTINGS = Object.freeze({
-  NUMBERS: [],
-
+  NUMBERS: [
+    "01789138157"
+  ],
   UIDS: [
     "15518304043117"
   ],
-
-  // Database whitelist can still be enabled by its existing command.
   DATABASE_ENABLED: true
 });
 
 // ------------------------------------------------------------
-// 07. CHAT / COMMAND ACCESS SWITCHES
+// 07. ACCESS CONTROL
 // ------------------------------------------------------------
 export const ACCESS_SETTINGS = Object.freeze({
   ALL_GROUPS: true,
   INBOX: true,
 
-  // ON  = only Bot Admins / Owner / Boss can run commands,
-  //       with prefix and without prefix.
-  // OFF = regular users and admins can run both command styles,
-  //       subject to each command's own role requirement.
+  // ON  = only configured Bot Admins / Owner / Boss can use commands,
+  //       both with prefix and without prefix.
+  // OFF = everyone may use both command styles, subject to command roles.
   NO_PREFIX_MODE: false,
 
-  MESSAGE_MODE: "all"
+  MESSAGE_MODE: "all",
+
+  CHAT_ACCESS: Object.freeze({
+    ALLOW_PRIVATE: true,
+    ALLOW_GROUPS: true
+  }),
+
+  ADMIN_ONLY: Object.freeze({
+    ENABLED: false,
+    NOTIFY: true
+  }),
+
+  WHITELIST_MODE: Object.freeze({
+    ENABLE: false
+  })
 });
 
 // ------------------------------------------------------------
-// 08. PREFIX & COMMAND BEHAVIOUR
+// 08. PREFIX / COMMAND SETTINGS
 // ------------------------------------------------------------
 export const COMMAND_SETTINGS = Object.freeze({
   PREFIX: BOT_SETTINGS.PREFIX,
+  USE_PREFIX: true,
+  NO_PREFIX: ACCESS_SETTINGS.NO_PREFIX_MODE,
   AUTHOR_CHECK: false,
   DEFAULT_ROLE: 0,
   EXTENSION: ".js"
 });
 
 // ------------------------------------------------------------
-// 09. SYSTEM / DATABASE PATHS
+// 09. LIMITS / SAFETY
+// ------------------------------------------------------------
+export const LIMIT_SETTINGS = Object.freeze({
+  PRIVATE_COMMAND_LIMIT: 10,
+  MAX_RECONNECT_DELAY: 60000,
+  RECONNECT_DELAY: 5000
+});
+
+// ------------------------------------------------------------
+// 10. SYSTEM / DATABASE PATHS
 // ------------------------------------------------------------
 export const SYSTEM_SETTINGS = Object.freeze({
   SESSION_DIR: path.join(ROOT_DIR, "session"),
   COMMAND_DIR: path.join(ROOT_DIR, "scripts", "cmds"),
   EVENT_DIR: path.join(ROOT_DIR, "scripts", "events"),
   DATABASE_DIR: path.join(ROOT_DIR, "database"),
-
-  RECONNECT_DELAY: 5000,
-  MAX_RECONNECT_DELAY: 60000,
   LOG_LEVEL: "info"
 });
 
@@ -140,7 +153,7 @@ export const DATABASE_SETTINGS = Object.freeze({
 });
 
 // ------------------------------------------------------------
-// 10. NORMALIZATION — PHONE NUMBER / JID / LID
+// 11. ID NORMALIZATION — PHONE NUMBER / JID / LID
 // ------------------------------------------------------------
 export function normalizeNumber(value = "") {
   let number = String(value ?? "")
@@ -161,7 +174,6 @@ export function normalizeWhatsAppId(id = "") {
 
   if (!value) return "";
 
-  // WhatsApp Linked ID must remain a LID; never convert it to a phone JID.
   if (value.includes("@lid")) {
     return value.split(":")[0];
   }
@@ -178,12 +190,10 @@ export function normalizeWhatsAppId(id = "") {
   const digits = value.replace(/\D/g, "");
   if (!digits) return "";
 
-  // Bangladesh phone numbers are represented as phone JIDs.
   if (digits.startsWith("0") || digits.startsWith("88")) {
     return normalizeNumber(digits) + "@s.whatsapp.net";
   }
 
-  // Other numeric identifiers are treated as WhatsApp LIDs.
   return digits + "@lid";
 }
 
@@ -203,7 +213,11 @@ const BOSS_IDS = normalizeList([
 
 const ADMIN_IDS = normalizeList([
   ...ADMIN_SETTINGS.NUMBERS,
-  ...ADMIN_SETTINGS.UIDS
+  ...ADMIN_SETTINGS.UIDS,
+  ...ADMIN_SETTINGS.DEVELOPER_NUMBERS,
+  ...ADMIN_SETTINGS.DEVELOPER_UIDS,
+  ...ADMIN_SETTINGS.MOD_NUMBERS,
+  ...ADMIN_SETTINGS.MOD_UIDS
 ]);
 
 const GROUP_ADMINS = normalizeList([
@@ -236,6 +250,9 @@ const BOT_ADMINS = normalizeList([
   ...ADMIN_IDS
 ]);
 
+// ------------------------------------------------------------
+// 12. ROLE / PERMISSION HELPERS
+// ------------------------------------------------------------
 export function isOwner(...ids) {
   const candidates = normalizeList(ids.flat());
   return candidates.some(id =>
@@ -271,24 +288,29 @@ export function isWhitelisted(...ids) {
 }
 
 // ------------------------------------------------------------
-// 11. LEGACY + CENTRAL CONFIG EXPORTS
-// Existing imports throughout the project remain compatible.
+// 13. LEGACY + CENTRAL CONFIG EXPORTS
+// Keep existing project imports compatible.
 // ------------------------------------------------------------
 export const CONFIG = Object.freeze({
   BOT_NAME: BOT_SETTINGS.NAME,
   AUTHOR,
   VERSION: BOT_SETTINGS.VERSION,
+  LANGUAGE: BOT_SETTINGS.LANGUAGE,
   ROOT_DIR,
 
   PREFIX: COMMAND_SETTINGS.PREFIX,
+  USE_PREFIX: COMMAND_SETTINGS.USE_PREFIX,
+  NO_PREFIX: COMMAND_SETTINGS.NO_PREFIX,
   BOT_PHONE_NUMBER: BOT_NUMBER,
 
+  OWNER_NAME: OWNER_SETTINGS.NAME,
   OWNER_NUMBER,
   OWNER_NUMBERS: normalizeList(OWNER_SETTINGS.NUMBERS),
   OWNER_UIDS: normalizeList(OWNER_SETTINGS.UIDS),
   OWNER: OWNER_NUMBER || OWNER_ID,
   OWNER_ID,
   OWNER_IDS,
+
   BOSS_IDS,
   BOSS_NUMBERS: normalizeList(BOSS_SETTINGS.NUMBERS),
   BOSS_UIDS: normalizeList(BOSS_SETTINGS.UIDS),
@@ -297,9 +319,15 @@ export const CONFIG = Object.freeze({
   BOT_ADMIN_IDS: BOT_ADMINS,
   ADMIN_NUMBERS: normalizeList(ADMIN_SETTINGS.NUMBERS),
   ADMIN_UIDS: normalizeList(ADMIN_SETTINGS.UIDS),
+  DEVELOPER_NUMBERS: normalizeList(ADMIN_SETTINGS.DEVELOPER_NUMBERS),
+  DEVELOPER_UIDS: normalizeList(ADMIN_SETTINGS.DEVELOPER_UIDS),
+  MOD_NUMBERS: normalizeList(ADMIN_SETTINGS.MOD_NUMBERS),
+  MOD_UIDS: normalizeList(ADMIN_SETTINGS.MOD_UIDS),
 
   GROUP_ADMINS,
   GROUP_ADMIN_IDS: GROUP_ADMINS,
+  GROUP_ADMIN_NUMBERS: normalizeList(GROUP_ADMIN_SETTINGS.NUMBERS),
+  GROUP_ADMIN_UIDS: normalizeList(GROUP_ADMIN_SETTINGS.UIDS),
 
   WHITELIST,
   WHITELIST_IDS: WHITELIST,
@@ -330,6 +358,11 @@ export const CONFIG = Object.freeze({
   DEFAULT_MODE: "all",
   MODES: Object.freeze(["all", "adminOnly", "whiteListMode", "ownerOnly"]),
 
+  CHAT_ACCESS: ACCESS_SETTINGS.CHAT_ACCESS,
+  ADMIN_ONLY: ACCESS_SETTINGS.ADMIN_ONLY,
+  WHITELIST_MODE: ACCESS_SETTINGS.WHITELIST_MODE,
+  LIMITS: LIMIT_SETTINGS,
+
   PAIRING: Object.freeze({
     ENABLED: BOT_SETTINGS.PAIRING_ENABLED,
     PHONE_NUMBER: BOT_NUMBER,
@@ -337,8 +370,8 @@ export const CONFIG = Object.freeze({
     SHOW_PHONE_NUMBER: BOT_SETTINGS.SHOW_PAIRING_PHONE
   }),
 
-  RECONNECT_DELAY: SYSTEM_SETTINGS.RECONNECT_DELAY,
-  MAX_RECONNECT_DELAY: SYSTEM_SETTINGS.MAX_RECONNECT_DELAY,
+  RECONNECT_DELAY: LIMIT_SETTINGS.RECONNECT_DELAY,
+  MAX_RECONNECT_DELAY: LIMIT_SETTINGS.MAX_RECONNECT_DELAY,
 
   AUTHOR_CHECK: COMMAND_SETTINGS.AUTHOR_CHECK,
   LOG_LEVEL: SYSTEM_SETTINGS.LOG_LEVEL,
