@@ -29,7 +29,7 @@ export default {
     role: 0,
     description: "Manage whitelist IDs and whitelist mode",
     category: "owner",
-    guide: "{pn} add <uid | @tag | reply>\\n{pn} remove <uid | @tag | reply>\\n{pn} list\\n{pn} on / off"
+    guide: "{pn} add <uid | @tag | reply>\n{pn} remove <uid | @tag | reply>\n{pn} list\n{pn} on / off"
   },
 
   onStart: async function ({
@@ -58,7 +58,7 @@ export default {
       if (Array.isArray(mentionedJid) && mentionedJid.length) targets = mentionedJid;
       else if (quotedSenderJid) targets = [quotedSenderJid];
       else targets = args.slice(1).filter(value =>
-        /^\\d{5,20}$/.test(value) || value.includes("@")
+        /^\d{5,20}$/.test(value) || value.includes("@")
       );
 
       if (!targets.length) {
@@ -76,7 +76,7 @@ export default {
       await writeWhitelist(whitelist);
 
       const lines = added.map(uid => `✅ ${displayName(uid)} (${uid})`);
-      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\\n───────────────\\n» ✅ 𝐀𝐝𝐝𝐞𝐝:\\n${lines.join("\\n") || "» এই UID আগে থেকেই Whitelist-এ আছে।"}\\n───────────────\\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
+      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n───────────────\n» ✅ 𝐀𝐝𝐝𝐞𝐝:\n${lines.join("\n") || "» এই UID আগে থেকেই Whitelist-এ আছে।"}\n───────────────\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
     }
 
     if (action === "remove" || action === "-r") {
@@ -84,7 +84,7 @@ export default {
       if (Array.isArray(mentionedJid) && mentionedJid.length) targets = mentionedJid;
       else if (quotedSenderJid) targets = [quotedSenderJid];
       else targets = args.slice(1).filter(value =>
-        /^\\d{5,20}$/.test(value) || value.includes("@")
+        /^\d{5,20}$/.test(value) || value.includes("@")
       );
 
       if (!targets.length) {
@@ -102,14 +102,14 @@ export default {
       await writeWhitelist(whitelist);
 
       const lines = removed.map(uid => `✅ ${displayName(uid)} (${uid})`);
-      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\\n───────────────\\n» ✅ 𝐑𝐞𝐦𝐨𝐯𝐞𝐝:\\n${lines.join("\\n") || "» এই UID Whitelist-এ পাওয়া যায়নি।"}\\n───────────────\\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
+      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n───────────────\n» ✅ 𝐑𝐞𝐦𝐨𝐯𝐞𝐝:\n${lines.join("\n") || "» এই UID Whitelist-এ পাওয়া যায়নি।"}\n───────────────\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
     }
 
     if (action === "list" || action === "-l") {
       const lines = whitelist.ids.map((uid, index) =>
         `• ${index + 1}. ${displayName(uid)} (${uid})`
       );
-      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\\n───────────────\\n» 👑 𝐖𝐡𝐢𝐭𝐞𝐋𝐢𝐬𝐭 𝐔𝐬𝐞𝐫𝐬:\\n${lines.join("\\n") || "» ❌ 𝗡𝗢 𝗪𝗛𝗜𝗧𝗘𝗟𝗜𝗦𝗧 𝗨𝗦𝗘𝗥𝗦"}\\n───────────────\\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
+      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n───────────────\n» 👑 𝐖𝐡𝐢𝐭𝐞𝐋𝐢𝐬𝐭 𝐔𝐬𝐞𝐫𝐬:\n${lines.join("\n") || "» ❌ 𝗡𝗢 𝗪𝗛𝗜𝗧𝗘𝗟𝗜𝗦𝗧 𝗨𝗦𝗘𝗥𝗦"}\n───────────────\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
     }
 
     if (action === "on" || action === "off") {
