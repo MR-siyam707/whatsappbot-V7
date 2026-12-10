@@ -79,7 +79,7 @@ export default {
     name: "juti",
     aliases: ["juti"],
     version: "3.1-wa",
-    author: AUTHOR,
+    author: "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍",
     countDown: 15,
     role: 0,
     shortDescription: "Two-person fun banner",
