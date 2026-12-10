@@ -458,7 +458,7 @@ export async function handleCommand(context) {
   if (!matchedPrefix) {
     // No-prefix commands use the same permission and cooldown checks
     // as prefixed commands. NO_PREFIX_MODE controls who may execute them.
-    const plainParts = body.trim().split(/\\s+/);
+    const plainParts = body.trim().split(/\s+/);
     const plainName = normalize(plainParts.shift());
     if (!plainName) return;
 
