@@ -294,15 +294,28 @@ export async function installFileFromWhatsApp(context) {
 
   await fs.ensureDir(target.directory);
 
+  const stagingDirectory = path.join(
+    CONFIG.DATABASE_DIR,
+    "file-installer",
+    "staging"
+  );
+  await fs.ensureDir(stagingDirectory);
+
   const tempPath = path.join(
+    stagingDirectory,
+    `${randomUUID()}-${fileName}`
+  );
+  const validationPath = path.join(
     target.directory,
-    `.fileinstall-pending-${randomUUID()}.js`
+    `.fileinstall-check-${randomUUID()}.js`
   );
 
   try {
-    await fs.writeFile(tempPath, buffer, { flag: "wx" });
-    await validateModule(tempPath, target.type);
+    await fs.writeFile(validationPath, buffer, { flag: "wx" });
+    await validateModule(validationPath, target.type);
+    await fs.move(validationPath, tempPath);
   } catch (error) {
+    await fs.remove(validationPath);
     await fs.remove(tempPath);
     throw error;
   }
