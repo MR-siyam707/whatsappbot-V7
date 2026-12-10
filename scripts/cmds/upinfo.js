@@ -1,8 +1,6 @@
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 
 import os from "node:os";
-import path from "node:path";
-import fs from "fs-extra";
 import axios from "axios";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { AUTHOR, CONFIG, MAIN_SETTINGS } from "../../config.js";
@@ -219,10 +217,7 @@ export default {
             headers: { "User-Agent": "Mozilla/5.0" }
           }
         );
-        const contentType = String(imageResponse.headers["content-type"] || "").toLowerCase();
-        if (contentType.startsWith("image/")) {
-          profile = await loadImage(Buffer.from(imageResponse.data));
-        }
+        profile = await loadImage(Buffer.from(imageResponse.data));
       } catch (imageError) {
         console.warn("[UPINFO] Profile image could not be loaded:", imageError.message);
       }
@@ -244,7 +239,9 @@ export default {
         arch: os.arch(),
         connection: sock.user ? "CONNECTED • WHATSAPP ONLINE" : "NOT CONNECTED",
         session: sock.user ? "ACTIVE" : "WAITING",
-        ping: Math.max(0, Date.now() - (Number(message?.messageTimestamp || 0) * 1000) || 0),
+        ping: Number.isFinite(Number(message?.messageTimestamp)) && Number(message.messageTimestamp) > 0
+          ? Math.max(0, Date.now() - Number(message.messageTimestamp) * 1000)
+          : 0,
         dateTime
       };
 
