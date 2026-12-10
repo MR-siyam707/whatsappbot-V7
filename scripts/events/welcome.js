@@ -207,6 +207,7 @@ function drawText(ctx, text, x, y, maxWidth, font, color) {
 
   const fontSize = Number(font.slice(0, font.indexOf("px")).trim().split(" ").at(-1) || 30);
   ctx.font = font.includes("Arial") ? getCanvasFont(fontSize, font.includes("bold") ? "bold" : "normal") : font;
+  ctx.lang = "bn";
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -241,6 +242,7 @@ async function createWelcomeCard({
 
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
+  ctx.lang = "bn";
 
   // Background
   const background = await getBackground(randomItem(BACKGROUND_IMAGES));
