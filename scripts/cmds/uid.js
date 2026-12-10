@@ -79,9 +79,19 @@ function getQuotedParticipant(message) {
     return info?.participantAlt || info?.participant || null;
 }
 
-function getMentionedParticipant(message) {
+function getMentionedParticipant(message, mentionedJid = []) {
+    // messageHandler already extracts mentions from Baileys contextInfo.
+    // Prefer that normalized list, then fall back to the raw message.
+    const fromContext = Array.isArray(mentionedJid)
+        ? mentionedJid.find(value => typeof value === "string" && value.includes("@"))
+        : null;
+
+    if (fromContext) return fromContext;
+
     const info = getMessageContextInfo(message);
-    return info?.mentionedJid?.[0] || null;
+    return info?.mentionedJid?.find(value =>
+        typeof value === "string" && value.includes("@")
+    ) || null;
 }
 
 function getNumberArgument(args) {
@@ -94,12 +104,13 @@ function getNumberArgument(args) {
     return `${number}@s.whatsapp.net`;
 }
 
-function getTargetJid(message, jid, args) {
-    // Reply target has highest priority, followed by an explicitly mentioned user.
+function getTargetJid(message, jid, args, mentionedJid = []) {
+    // Reply target has highest priority, followed by the mention list
+    // extracted by core/messageHandler.js.
     const quotedParticipant = getQuotedParticipant(message);
     if (quotedParticipant) return quotedParticipant;
 
-    const mentionedParticipant = getMentionedParticipant(message);
+    const mentionedParticipant = getMentionedParticipant(message, mentionedJid);
     if (mentionedParticipant) return mentionedParticipant;
 
     // A supplied phone number must be used instead of the command sender.
@@ -113,6 +124,22 @@ function getTargetJid(message, jid, args) {
     if (remoteJid && !remoteJid.endsWith("@g.us")) return remoteJid;
 
     return message?.senderJid || message?.sender || null;
+}
+
+async function resolvePhoneJid(sock, targetJid) {
+    if (!targetJid || !targetJid.endsWith("@lid")) return targetJid;
+
+    try {
+        const mapped = await sock.signalRepository?.lidMapping?.getPNForLID?.(targetJid);
+        if (typeof mapped === "string" && mapped.endsWith("@s.whatsapp.net")) {
+            return mapped;
+        }
+    } catch (error) {
+        console.warn("[UID] Could not resolve mentioned LID to phone JID:", error?.message || error);
+    }
+
+    // Keep the actual mentioned account if WhatsApp has not cached its PN mapping.
+    return targetJid;
 }
 
 function getUserName(message, targetJid, isSelf) {
@@ -402,10 +429,11 @@ export default {
         guide: "{pn}"
     },
 
-    onStart: async function ({ sock, message, jid, reply, args }) {
+    onStart: async function ({ sock, message, jid, reply, args, mentionedJid }) {
         try {
             await registerCanvasFonts();
-            const targetJid = getTargetJid(message, jid, args);
+            const selectedTargetJid = getTargetJid(message, jid, args, mentionedJid);
+            const targetJid = await resolvePhoneJid(sock, selectedTargetJid);
 
             if (!targetJid) {
                 return reply("❌ WhatsApp user ID পাওয়া যায়নি।");
@@ -414,7 +442,7 @@ export default {
             const targetID = targetJid.split("@")[0];
 
             const isSelf = !getQuotedParticipant(message) &&
-                !getMentionedParticipant(message) &&
+                !getMentionedParticipant(message, mentionedJid) &&
                 !getNumberArgument(args);
             const targetName = getUserName(message, targetJid, isSelf);
 
