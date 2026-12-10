@@ -28,7 +28,7 @@ const loveMessages = [
 ];
 
 function normalizeJid(value) {
-  return String(value || "").trim().replace(/:\\d+(?=@)/, "").toLowerCase();
+  return String(value || "").trim().replace(/:\d+(?=@)/, "").toLowerCase();
 }
 
 function getQuotedParticipant(message) {
