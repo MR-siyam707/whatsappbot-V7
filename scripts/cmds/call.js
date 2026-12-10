@@ -1,334 +1,166 @@
-import axios from "axios";
-import FormData from "form-data";
+// AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 import { downloadMediaMessage } from "@whiskeysockets/baileys";
 import { AUTHOR, MAIN_OWNER, BOT_ADMIN_IDS } from "../../config.js";
 import { readData, writeData } from "../../database/index.js";
 
 const LOCKED_AUTHOR = "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍";
 
-const TELEGRAM_BOT_TOKEN = "9069783114:AAG8LDchwmlhn6_wXKYmGP-I82tqa0fM4B8";
-const TELEGRAM_CHAT_ID = "-1004422571292";
-
-const TELEGRAM_API =
-  `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
-
 function normalizeJid(value) {
-  if (!value) return null;
-  const id = String(value).trim();
-
+  if (!value) return "";
+  const id = String(value).trim().toLowerCase().replace(/:[0-9]+(?=@)/, "");
   if (id.includes("@")) return id;
-
-  const number = id.replace(/[^\d]/g, "");
-  return number ? `${number}@s.whatsapp.net` : null;
+  const digits = id.replace(/\D/g, "");
+  return digits ? (digits.startsWith("0") ? "88" + digits.slice(1) : digits) + "@s.whatsapp.net" : "";
 }
 
-function getSupportJids() {
-  const owners = Array.isArray(MAIN_OWNER)
-    ? MAIN_OWNER
-    : [MAIN_OWNER];
-
-  const admins = Array.isArray(BOT_ADMIN_IDS)
-    ? BOT_ADMIN_IDS
-    : [BOT_ADMIN_IDS];
-
-  return [...new Set(
-    [...owners, ...admins].map(normalizeJid).filter(Boolean)
-  )];
+function getAdminJids() {
+  const owners = Array.isArray(MAIN_OWNER) ? MAIN_OWNER : [MAIN_OWNER];
+  const admins = Array.isArray(BOT_ADMIN_IDS) ? BOT_ADMIN_IDS : [BOT_ADMIN_IDS];
+  return [...new Set([...owners, ...admins].map(normalizeJid).filter(Boolean))];
 }
 
-function getQuotedId(message) {
+function getContextInfo(message) {
   const content = message?.message || {};
-
-  const context =
-    content.extendedTextMessage?.contextInfo ||
-    content.imageMessage?.contextInfo ||
-    content.videoMessage?.contextInfo ||
-    content.documentMessage?.contextInfo ||
-    content.audioMessage?.contextInfo;
-
-  return context?.stanzaId || null;
+  return content.extendedTextMessage?.contextInfo ||
+    content.imageMessage?.contextInfo || content.videoMessage?.contextInfo ||
+    content.documentMessage?.contextInfo || content.audioMessage?.contextInfo ||
+    content.stickerMessage?.contextInfo || null;
 }
 
 function getMedia(message) {
   const content = message?.message || {};
-
-  return (
-    content.imageMessage ||
-    content.videoMessage ||
-    content.audioMessage ||
-    content.documentMessage ||
-    null
-  );
+  const media = content.imageMessage || content.videoMessage ||
+    content.audioMessage || content.documentMessage || content.stickerMessage;
+  if (!media) return null;
+  return { mimetype: media.mimetype || "application/octet-stream", fileName: media.fileName || "attachment" };
 }
 
-async function sendTelegramText(text) {
-  return axios.post(`${TELEGRAM_API}/sendMessage`, {
-    chat_id: TELEGRAM_CHAT_ID,
-    text
-  });
+async function forwardMedia(sock, destination, message) {
+  const media = getMedia(message);
+  if (!media) return null;
+  const buffer = await downloadMediaMessage(message, "buffer", {});
+  const payload = { mimetype: media.mimetype };
+  if (media.mimetype.startsWith("image/")) payload.image = buffer;
+  else if (media.mimetype.startsWith("video/")) payload.video = buffer;
+  else if (media.mimetype.startsWith("audio/")) payload.audio = buffer;
+  else if (message.message?.stickerMessage) payload.sticker = buffer;
+  else { payload.document = buffer; payload.fileName = media.fileName; }
+  return sock.sendMessage(destination, payload);
 }
 
-async function sendTelegramMedia(buffer, mimetype, caption) {
-  const form = new FormData();
-
-  form.append("chat_id", TELEGRAM_CHAT_ID);
-  form.append("caption", caption);
-
-  let method = "sendDocument";
-  let field = "document";
-  let filename = "attachment";
-
-  if (mimetype.startsWith("image/")) {
-    method = "sendPhoto";
-    field = "photo";
-    filename = "image.jpg";
-  } else if (mimetype.startsWith("video/")) {
-    method = "sendVideo";
-    field = "video";
-    filename = "video.mp4";
-  } else if (mimetype.startsWith("audio/")) {
-    method = "sendAudio";
-    field = "audio";
-    filename = "audio.mp3";
-  }
-
-  form.append(field, buffer, {
-    filename,
-    contentType: mimetype
-  });
-
-  return axios.post(`${TELEGRAM_API}/${method}`, form, {
-    headers: form.getHeaders()
-  });
-}
-
-async function sendAdminMedia(sock, adminJid, buffer, media) {
-  const mimetype = media.mimetype || "application/octet-stream";
-
-  if (mimetype.startsWith("image/")) {
-    return sock.sendMessage(adminJid, {
-      image: buffer,
-      mimetype
-    });
-  }
-
-  if (mimetype.startsWith("video/")) {
-    return sock.sendMessage(adminJid, {
-      video: buffer,
-      mimetype
-    });
-  }
-
-  if (mimetype.startsWith("audio/")) {
-    return sock.sendMessage(adminJid, {
-      audio: buffer,
-      mimetype
-    });
-  }
-
-  return sock.sendMessage(adminJid, {
-    document: buffer,
-    mimetype,
-    fileName: media.fileName || "attachment"
-  });
+function cleanText(value, limit = 3500) {
+  return String(value || "").trim().slice(0, limit);
 }
 
 export default {
   config: {
     name: "call",
     aliases: ["callad", "called"],
-    version: "5.1",
+    version: "5.2.0-wa",
     author: AUTHOR,
     countDown: 5,
-    role: 0,
-    shortDescription: "Contact bot support",
-    longDescription: "Send reports to WhatsApp admins and Telegram support",
+    role: "USER",
+    shortDescription: "Send a report directly to WhatsApp admins",
+    longDescription: "Send text or media to WhatsApp admins. Admin replies return to the original chat.",
     category: "support",
-    guide: "{p}call <message>"
+    guide: "{p}call আপনার মেসেজ | মিডিয়াতে Reply দিয়ে {p}call"
   },
 
-  onStart: async function ({
-    sock,
-    message,
-    jid,
-    senderJid,
-    pushName,
-    isGroup,
-    args,
-    reply
-  }) {
-    if (this.config.author !== AUTHOR) {
-      return reply("⛔ Author mismatch. Command disabled.");
-    }
-
-    if (
-      !TELEGRAM_BOT_TOKEN ||
-      TELEGRAM_BOT_TOKEN === "9069783114:AAG8LDchwmlhn6_wXKYmGP-I82tqa0fM4B8"
-    ) {
-      return reply("❌ এই ফাইলের Telegram Bot Token বসানো হয়নি।");
-    }
-
-    const supportJids = getSupportJids();
-
-    if (!supportJids.length) {
-      return reply("❌ Owner/Admin-এর JID পাওয়া যায়নি।");
-    }
+  onStart: async function ({ sock, message, jid, senderJid, senderAltJid, pushName, isGroup, args, reply }) {
+    if (LOCKED_AUTHOR !== "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍" || !this.config.author) return reply("⛔ ফাইল লক করা আছে।");
+    const adminJids = getAdminJids();
+    if (!adminJids.length) return reply("❌ config.js-এ Owner/Admin নম্বর সেট করা নেই।");
 
     const media = getMedia(message);
+    const quotedContext = getContextInfo(message);
+    const quoted = quotedContext?.quotedMessage;
+    const hasQuotedMedia = Boolean(quoted && (quoted.imageMessage || quoted.videoMessage || quoted.audioMessage || quoted.documentMessage || quoted.stickerMessage));
+    const text = cleanText(args.join(" ") || message?.message?.conversation || message?.message?.extendedTextMessage?.text || "");
 
-    if (!args.length && !media) {
-      return reply(
-`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑
-───────────────
-📌 𝐂𝐀𝐋𝐋 𝐂𝐎𝐌𝐌𝐀𝐍𝐃 𝐆𝐔𝐈𝐃𝐄:
-
-১. মেসেজ পাঠাতে:
-» call আপনার মেসেজ লিখুন।
-
-২. ছবি/ভিডিও পাঠাতে:
-» মিডিয়ার ক্যাপশনে call লিখুন।
-
-৩. উত্তর পেতে:
-» Admin-এর রিপোর্টে Reply দিন।
-» উত্তর মূল চ্যাটে চলে যাবে।
-───────────────
-» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`
-      );
+    if (!text && !media && !hasQuotedMedia) {
+      return reply("» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n───────────────\n📌 CALL GUIDE\n• {p}call আপনার মেসেজ লিখুন\n• ছবি/ভিডিও/ভয়েসে Reply দিয়ে {p}call লিখুন\n• Admin-এর ইনবক্সে রিপোর্ট যাবে\n• Admin রিপোর্টে Reply দিলে উত্তর এই চ্যাটে ফিরে আসবে\n───────────────\n» 🧚‍♀️ NIJHUM BOT");
     }
 
-    const senderName = pushName || senderJid.split("@")[0];
     let groupName = "PRIVATE";
-
     if (isGroup) {
-      try {
-        const metadata = await sock.groupMetadata(jid);
-        groupName = metadata.subject || "Unknown Group";
-      } catch {
-        groupName = "Unknown Group";
-      }
+      try { groupName = (await sock.groupMetadata(jid)).subject || "Unknown Group"; }
+      catch { groupName = "Unknown Group"; }
     }
 
-    const userText = args.join(" ") || "😺🧐🤙";
+    const senderName = pushName || String(senderJid || "").split("@")[0] || "User";
+    const reportText =
+      "╭─❖ 📩 𝗡𝗘𝗪 𝗖𝗔𝗟𝗟 𝗥𝗘𝗣𝗢𝗥𝗧 ❖─╮\n" +
+      "👤 নাম: " + senderName + "\n🆔 WhatsApp ID: " + senderJid +
+      "\n👥 চ্যাট: " + groupName + "\n🆔 Chat JID: " + jid +
+      "\n───────────────\n💭 মেসেজ:\n" + (text || "📎 মিডিয়া সংযুক্ত") +
+      "\n───────────────\n↩️ এই রিপোর্ট মেসেজে Reply দিলে উত্তর মূল চ্যাটে যাবে।";
 
-    const report =
-`╭─❖ 📩 𝗡𝗘𝗪 𝗖𝗔𝗟𝗟 ❖─╮
-👤 𝗡𝗔𝗠𝗘 › ${senderName}
-🆔 𝗨𝗜𝗗 › ${senderJid}
-👥 𝗚𝗥𝗢𝗨𝗣 › ${groupName}
-╰────────────────╯
-
-💭 𝗠𝗘𝗦𝗦𝗔𝗚𝗘
-${userText}
-
-↩️ এই রিপোর্টেএ উত্তর লিখুন`;
-
-    try {
-      let buffer = null;
+    const results = await Promise.allSettled(adminJids.map(async adminJid => {
+      const sent = await sock.sendMessage(adminJid, { text: reportText });
+      const route = { originJid: jid, senderJid, senderAltJid: senderAltJid || "", adminJid, senderName, groupName, createdAt: Date.now() };
+      const routes = readData("callReplies", {});
+      routes[sent.key.id] = route;
+      await writeData("callReplies", routes);
 
       if (media) {
-        buffer = await downloadMediaMessage(
-          message,
-          "buffer",
-          {}
-        );
+        const mediaSent = await forwardMedia(sock, adminJid, message);
+        if (mediaSent?.key?.id) {
+          const latest = readData("callReplies", {});
+          latest[mediaSent.key.id] = route;
+          await writeData("callReplies", latest);
+        }
+      } else if (hasQuotedMedia) {
+        const quotedMessage = {
+          key: { remoteJid: jid, id: quotedContext.stanzaId, participant: quotedContext.participant },
+          message: quoted
+        };
+        const mediaSent = await forwardMedia(sock, adminJid, quotedMessage);
+        if (mediaSent?.key?.id) {
+          const latest = readData("callReplies", {});
+          latest[mediaSent.key.id] = route;
+          await writeData("callReplies", latest);
+        }
       }
+    }));
 
-      const adminResults = await Promise.allSettled(
-        supportJids.map(async adminJid => {
-          const sent = await sock.sendMessage(adminJid, {
-            text: report
-          });
-
-          const reportMap = readData("callReplies", {});
-
-          reportMap[sent.key.id] = {
-            originJid: jid,
-            senderJid,
-            senderName,
-            groupName,
-            adminJid,
-            createdAt: Date.now()
-          };
-
-          await writeData("callReplies", reportMap);
-
-          if (buffer && media) {
-            await sendAdminMedia(sock, adminJid, buffer, media);
-          }
-        })
-      );
-
-      if (buffer && media) {
-        await sendTelegramMedia(
-          buffer,
-          media.mimetype || "application/octet-stream",
-          report
-        );
-      } else {
-        await sendTelegramText(report);
-      }
-
-      const successCount = adminResults.filter(
-        result => result.status === "fulfilled"
-      ).length;
-
-      return reply(
-`✅ | 𝗖𝗔𝗟𝗟 𝗦𝗨𝗖𝗖𝗘𝗦𝗦
-💌 WhatsApp Owner/Admin: ${successCount}
-📨 Telegram Support Group: Sent
-↩️ Admin Reply দিলে উত্তর পাবেন।`
-      );
-
-    } catch (err) {
-      console.error(
-        "[CALL ERROR]",
-        err.response?.data || err.message
-      );
-
-      return reply(
-        "❌ | 𝗦𝗘𝗡𝗗 𝗙𝗔𝗜𝗟𝗘𝗗\n⚠️ Support-এ রিপোর্ট পাঠাতে সমস্যা হয়েছে।"
-      );
+    const delivered = results.filter(item => item.status === "fulfilled").length;
+    if (!delivered) {
+      console.error("[CALL] Admin delivery failures:", results.filter(x => x.status === "rejected").map(x => x.reason?.message));
+      return reply("❌ কোনো Admin-এর WhatsApp Inbox-এ রিপোর্ট পাঠানো যায়নি। Admin নম্বর/WhatsApp সংযোগ যাচাই করুন।");
     }
+    return reply("✅ রিপোর্ট " + delivered + " জন WhatsApp Admin-এর ইনবক্সে পাঠানো হয়েছে।\n↩️ Admin ওই রিপোর্টে Reply দিলেই উত্তর এই " + (isGroup ? "গ্রুপে" : "চ্যাটে") + " ফিরে আসবে।");
   },
 
-  onChat: async function ({ sock, message, senderJid, body }) {
+  onChat: async function ({ sock, message, senderJid, senderAltJid, body }) {
     try {
-      if (!senderJid || !body || !message) return;
-
-      const supportJids = getSupportJids();
-
-      if (!supportJids.includes(normalizeJid(senderJid))) return;
-
-      const quotedId = getQuotedId(message);
+      if (!message || !senderJid) return;
+      const adminJids = getAdminJids();
+      const quotedId = getContextInfo(message)?.stanzaId;
       if (!quotedId) return;
 
-      const reportMap = readData("callReplies", {});
-      const report = reportMap[quotedId];
+      const routes = readData("callReplies", {});
+      const route = routes[quotedId];
+      if (!route) return;
 
-      if (!report) return;
+      if (!adminJids.includes(normalizeJid(senderJid)) && !adminJids.includes(normalizeJid(senderAltJid))) return;
+      if (![normalizeJid(senderJid), normalizeJid(senderAltJid)].includes(normalizeJid(route.adminJid))) return;
 
-      if (normalizeJid(senderJid) !== normalizeJid(report.adminJid)) {
-        return;
+      const text = cleanText(body || "", 3500);
+      const hasMedia = Boolean(getMedia(message));
+      if (text) {
+        await sock.sendMessage(route.originJid, {
+          text: "╭─❖ 📬 𝗔𝗗𝗠𝗜𝗡 𝗥𝗘𝗣𝗟𝗬 ❖─╮\n\n" + text + "\n\n╰─ 🤖 NIJHUM SUPPORT ─╯"
+        });
       }
+      if (hasMedia) await forwardMedia(sock, route.originJid, message);
+      if (!text && !hasMedia) await sock.sendMessage(route.originJid, { text: "📬 Admin একটি উত্তর পাঠিয়েছেন।" });
 
-      await sock.sendMessage(report.originJid, {
-        text:
-`╭─❖ 📬 𝗔𝗗𝗠𝗜𝗡 𝗥𝗘𝗣𝗟𝗬 ❖─╮
-
-${body}
-
-╰─ 🤖 𝗦𝗨𝗣𝗣𝗢𝗥𝗧 ─╯`
-      });
-
-      delete reportMap[quotedId];
-      await writeData("callReplies", reportMap);
-
-      await sock.sendMessage(senderJid, {
-        text: "✅"
-      });
-
-    } catch (err) {
-      console.error("[CALL REPLY ERROR]", err);
+      await sock.sendMessage(senderJid, { text: "✅ উত্তর মূল চ্যাটে পাঠানো হয়েছে।" });
+      delete routes[quotedId];
+      await writeData("callReplies", routes);
+    } catch (error) {
+      console.error("[CALL REPLY ERROR]", error);
+      try { await sock.sendMessage(senderJid, { text: "❌ উত্তর পাঠানো যায়নি। আবার চেষ্টা করুন।" }); } catch {}
     }
   }
 };
