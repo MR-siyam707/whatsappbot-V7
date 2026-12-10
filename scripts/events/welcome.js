@@ -205,7 +205,8 @@ function drawCircleImage(ctx, image, x, y, size, borderColor, fallback = "U") {
 function drawText(ctx, text, x, y, maxWidth, font, color) {
   ctx.save();
 
-  ctx.font = font.includes("Arial") ? getCanvasFont(Number(font.match(/(\\d+)px/)?.[1] || 30), font.includes("bold") ? "bold" : "normal") : font;
+  const fontSize = Number(font.slice(0, font.indexOf("px")).trim().split(" ").at(-1) || 30);
+  ctx.font = font.includes("Arial") ? getCanvasFont(fontSize, font.includes("bold") ? "bold" : "normal") : font;
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
