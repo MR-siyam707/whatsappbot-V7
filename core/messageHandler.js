@@ -171,6 +171,29 @@ export function handleMessages(sock) {
 
         const senderUid = rawSenderJid;
 
+        // Keep names learned from incoming WhatsApp messages so commands
+        // can show a participant's push name instead of their numeric ID.
+        const contactName = String(message.pushName || "").trim();
+        if (contactName) {
+          const contactCache = globalThis.whatsappContactNames instanceof Map
+            ? globalThis.whatsappContactNames
+            : (globalThis.whatsappContactNames = new Map());
+
+          for (const contactId of [rawSenderJid, senderAltJid, senderJid]) {
+            if (contactId) {
+              const normalizedId = String(contactId)
+                .trim()
+                .toLowerCase()
+                .replace(/:[0-9]+(?=@)/, "");
+              contactCache.set(normalizedId, contactName);
+            }
+          }
+
+          while (contactCache.size > 2000) {
+            contactCache.delete(contactCache.keys().next().value);
+          }
+        }
+
         if (isGroup && !CONFIG.ALLOW_GROUP && !mainOwner) {
           continue;
         }
