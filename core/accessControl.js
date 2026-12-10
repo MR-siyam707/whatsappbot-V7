@@ -71,20 +71,102 @@ export async function writeWhitelist(data) {
   await fs.move(temp, WHITELIST_FILE, { overwrite: true });
 }
 
-export async function readOperators() {
+export async function readOperatorEntries() {
   try {
     const data = await fs.readJson(OPERATORS_FILE);
-    return normalizeIds(Array.isArray(data) ? data : data?.ids);
+    const source = Array.isArray(data)
+      ? data.map(id => ({ id, aliases: [id] }))
+      : Array.isArray(data?.entries)
+        ? data.entries
+        : [];
+
+    return source.map(entry => {
+      const aliases = normalizeIds([
+        entry?.id,
+        ...(Array.isArray(entry?.aliases) ? entry.aliases : [])
+      ]);
+      return {
+        id: normalizeWhatsAppId(entry?.id) || aliases[0] || "",
+        aliases,
+        name: String(entry?.name || "").trim()
+      };
+    }).filter(entry => entry.id && entry.aliases.length);
   } catch {
     return [];
   }
 }
 
-export async function writeOperators(ids) {
+export async function readOperators() {
+  const entries = await readOperatorEntries();
+  return normalizeIds(entries.flatMap(entry => entry.aliases));
+}
+
+export async function writeOperatorEntries(entries) {
   await fs.ensureDir(path.dirname(OPERATORS_FILE));
+  const normalized = (Array.isArray(entries) ? entries : [])
+    .map(entry => {
+      const aliases = normalizeIds([
+        entry?.id,
+        ...(Array.isArray(entry?.aliases) ? entry.aliases : [])
+      ]);
+      return {
+        id: normalizeWhatsAppId(entry?.id) || aliases[0] || "",
+        aliases,
+        name: String(entry?.name || "").trim()
+      };
+    })
+    .filter(entry => entry.id && entry.aliases.length);
+
   const temp = OPERATORS_FILE + ".tmp";
-  await fs.writeJson(temp, normalizeIds(ids), { spaces: 2 });
+  await fs.writeJson(temp, { entries: normalized }, { spaces: 2 });
   await fs.move(temp, OPERATORS_FILE, { overwrite: true });
+}
+
+export async function writeOperators(ids) {
+  const normalized = normalizeIds(ids);
+  await writeOperatorEntries(normalized.map(id => ({ id, aliases: [id] })));
+}
+
+export async function resolveWhatsAppIdentities(sock, jid, isGroup, target) {
+  const identities = normalizeIds([target]);
+  const normalizedTarget = normalizeWhatsAppId(target);
+
+  if (!normalizedTarget) return [];
+
+  // Resolve WhatsApp LID to its phone JID when Baileys has the mapping.
+  try {
+    const lid = normalizedTarget.includes("@lid") ? normalizedTarget : null;
+    if (lid && typeof sock?.signalRepository?.lidMapping?.getPNForLID === "function") {
+      const phoneJid = await sock.signalRepository.lidMapping.getPNForLID(lid);
+      identities.push(...normalizeIds([phoneJid]));
+    }
+  } catch {}
+
+  // In groups, metadata may expose the phone JID and LID together.
+  if (isGroup && sock && jid) {
+    try {
+      const metadata = await sock.groupMetadata(jid);
+      const participant = (metadata?.participants || []).find(item => {
+        const participantIds = normalizeIds([
+          item.id,
+          item.lid,
+          item.phoneNumber
+        ]);
+        return participantIds.includes(normalizedTarget) ||
+          participantIds.some(id => identities.includes(id));
+      });
+
+      if (participant) {
+        identities.push(...normalizeIds([
+          participant.id,
+          participant.lid,
+          participant.phoneNumber
+        ]));
+      }
+    } catch {}
+  }
+
+  return normalizeIds(identities);
 }
 
 export async function isOperator(...identities) {
