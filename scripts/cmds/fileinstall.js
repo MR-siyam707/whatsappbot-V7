@@ -17,7 +17,7 @@ export default {
     longDescription:
       "Owner/Admin can send a JavaScript document with this command as its caption. Existing files require a reaction confirmation.",
     category: "SYSTEM",
-    usage: ".fileinstall filename.js [cmd|event]"
+    usage: ",fileinstall filename.js [cmd|event]"
   },
 
   onStart: async context => {
