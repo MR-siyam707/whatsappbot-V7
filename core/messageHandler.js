@@ -147,7 +147,7 @@ export function handleMessages(sock) {
         const earlySenderAltJid = isGroup
           ? (message.key.participantAlt || message.participantAlt || "")
           : (message.key.remoteJid || "");
-        if (!(await isAccessAllowed(earlySenderJid, earlySenderAltJid))) {
+        if (!message.key.fromMe && !(await isAccessAllowed(earlySenderJid, earlySenderAltJid))) {
           continue;
         }
 
