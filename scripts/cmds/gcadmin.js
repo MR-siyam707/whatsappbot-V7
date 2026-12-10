@@ -5,7 +5,7 @@ import { AUTHOR } from "../../config.js";
 const adminSessions = new Map();
 
 function normalizeJid(value) {
-  return String(value || "").trim().replace(/:\\d+(?=@)/, "").toLowerCase();
+  return String(value || "").trim().replace(/:\d+(?=@)/, "").toLowerCase();
 }
 
 function getQuotedParticipant(message) {
@@ -35,7 +35,7 @@ function getTargetJid({ message, mentionedJid = [], args = [], senderJid }) {
   if (value) {
     const raw = String(value).trim();
     if (raw.includes("@")) return normalizeJid(raw);
-    const digits = raw.replace(/\\D/g, "");
+    const digits = raw.replace(/\D/g, "");
     if (digits.length >= 7 && digits.length <= 15) {
       return `${digits}@s.whatsapp.net`;
     }
