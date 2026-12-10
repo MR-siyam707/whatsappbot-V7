@@ -162,9 +162,18 @@ export async function checkPermission(context, commandConfig = {}) {
     reason
   });
 
-  // Main owner is never blocked by command restrictions.
+  // Owner and Boss share full administrative permissions.
   if (owner) {
-    return allow("Main Owner");
+    return allow("Owner / Boss");
+  }
+
+  // When NO_PREFIX_MODE is ON, only configured Bot Admins may
+  // execute commands, whether they include the prefix or not.
+  if (CONFIG.NO_PREFIX_MODE && !botAdmin) {
+    return deny(
+      "Bot Admin only mode",
+      "⛔ বর্তমানে কমান্ড ব্যবহারের অনুমতি শুধু Bot Admin, Owner ও Boss-এর আছে।"
+    );
   }
 
   // Group-only / inbox-only restrictions.
