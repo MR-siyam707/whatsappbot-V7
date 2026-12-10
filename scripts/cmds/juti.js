@@ -57,6 +57,10 @@ function drawAvatar(ctx, image, point) {
   }
   ctx.restore();
 }
+function getContactName(sock, jid, fallback) {
+  const contact = sock?.store?.contacts?.[jid] || sock?.contacts?.[jid] || {};
+  return contact.name || contact.notify || contact.verifiedName || fallback || jid.split("@")[0];
+}
 function drawName(ctx, name, x, y) {
   const safe = String(name || "বন্ধু").replace(/[\r\n]/g, " ").trim().slice(0, 32);
   ctx.save();
@@ -107,8 +111,8 @@ export default {
       }
       drawAvatar(ctx, av1, LEFT);
       drawAvatar(ctx, av2, RIGHT);
-      drawName(ctx, "প্রথম বন্ধু", LEFT.x, 520);
-      drawName(ctx, "দ্বিতীয় বন্ধু", RIGHT.x, 520);
+      drawName(ctx, getContactName(sock, one, "প্রথম বন্ধু"), LEFT.x, 520);
+      drawName(ctx, getContactName(sock, two, "দ্বিতীয় বন্ধু"), RIGHT.x, 520);
       const buffer = canvas.toBuffer("image/png");
       return await sock.sendMessage(jid, {
         image: buffer,
