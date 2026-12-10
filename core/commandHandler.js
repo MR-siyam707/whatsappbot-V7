@@ -185,6 +185,24 @@ function findReplySession(context) {
   return session;
 }
 
+async function resolveCommand(name) {
+  const normalizedName = normalize(name);
+  let command = commands.get(normalizedName);
+
+  // Recover a command from its matching file if a registry entry was
+  // unexpectedly missing after startup or a hot reload.
+  if (!command && normalizedName === "upinfo") {
+    try {
+      await loadCommandFile("upinfo.js");
+    } catch (error) {
+      logger.error("Could not recover upinfo command from file", error);
+    }
+    command = commands.get(normalizedName);
+  }
+
+  return command || null;
+}
+
 function getCooldown(command, senderJid, jid) {
   const config = command.config || {};
 
@@ -481,7 +499,7 @@ export async function handleCommand(context) {
     const plainName = normalize(plainParts.shift());
     if (!plainName) return;
 
-    const plainCommand = commands.get(plainName);
+    const plainCommand = await resolveCommand(plainName);
     if (!plainCommand) return;
 
     const permission = await checkPermission(
@@ -552,7 +570,7 @@ export async function handleCommand(context) {
   const name = normalize(parts.shift());
   const args = parts;
 
-  const command = commands.get(name);
+  const command = await resolveCommand(name);
 
   if (!command) {
     return reply(
