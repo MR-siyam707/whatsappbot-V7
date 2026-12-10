@@ -6,6 +6,9 @@ import os from "os";
 import path from "path";
 import { downloadMediaMessage } from "@whiskeysockets/baileys";
 import { AUTHOR } from "../../config.js";
+import pino from "pino";
+
+const mediaLogger = pino({ level: "silent" });
 
 const LOCKED_AUTHOR = AUTHOR;
 
@@ -35,7 +38,9 @@ function getQuotedMessage(message) {
     key: {
       remoteJid: message.key.remoteJid,
       id: context.stanzaId,
-      participant: context.participant
+      fromMe: false,
+      ...(context.participant ? { participant: context.participant } : {}),
+      ...(context.participantAlt ? { participantAlt: context.participantAlt } : {})
     },
     message: context.quotedMessage
   };
@@ -143,7 +148,12 @@ export default {
       const buffer = await downloadMediaMessage(
         quoted,
         "buffer",
-        {}
+        {},
+        {
+          logger: mediaLogger,
+          reuploadRequest: async mediaMessage =>
+            sock.updateMediaMessage(mediaMessage)
+        }
       );
 
       if (!buffer?.length) {
@@ -221,7 +231,7 @@ export default {
 `» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑
 ───────────────
 » 🚨 আপলোড ব্যর্থ হয়েছে!
-» 📡 পুনরায় চেষ্টা করুন।
+» ❌ কারণ: ${String(error.message || "অজানা সমস্যা").slice(0, 220)}
 ───────────────
 » 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`
       );
