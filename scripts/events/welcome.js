@@ -205,9 +205,9 @@ function drawCircleImage(ctx, image, x, y, size, borderColor, fallback = "U") {
 function drawText(ctx, text, x, y, maxWidth, font, color) {
   ctx.save();
 
-  const fontSizeMatch = String(font).match(/(\\d+(?:\\.\\d+)?)px/i);
+  const fontSizeMatch = String(font).match(/(\d+(?:\.\d+)?)px/i);
   const fontSize = fontSizeMatch ? Number(fontSizeMatch[1]) : 30;
-  const isBold = /\\bbold\\b/i.test(String(font));
+  const isBold = /\bbold\b/i.test(String(font));
   ctx.font = getCanvasFont(fontSize, isBold ? "bold" : "normal");
   ctx.lang = "bn";
   ctx.fillStyle = color;
