@@ -394,14 +394,24 @@ export default {
                 ? drawDesign1(targetID, targetName, avatar)
                 : drawDesign2(targetID, targetName, avatar);
 
-            const caption = makeCaption(targetName, targetID);
-
             await sock.sendMessage(
                 jid,
                 {
-                    image: imageBuffer,
-                    mimetype: "image/png",
-                    caption
+                    interactive: {
+                        header: {
+                            image: imageBuffer
+                        },
+                        body: "",
+                        nativeFlow: {
+                            buttons: [
+                                {
+                                    type: "cta_copy",
+                                    text: targetID,
+                                    code: targetID
+                                }
+                            ]
+                        }
+                    }
                 },
                 { quoted: message }
             );
