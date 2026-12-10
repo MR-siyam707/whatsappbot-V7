@@ -1,11 +1,11 @@
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 
 import moment from "moment-timezone";
-import { AUTHOR } from "../../config.js";
+import { AUTHOR, normalizeWhatsAppId } from "../../config.js";
 import { readWhitelist, writeWhitelist } from "../../core/accessControl.js";
 
 function normalizeTarget(value) {
-  return String(value || "").trim();
+  return normalizeWhatsAppId(value);
 }
 
 function displayName(jid) {
