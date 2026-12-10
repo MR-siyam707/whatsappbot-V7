@@ -147,7 +147,6 @@ export default {
     name: "block",
     version: "3.1",
     author: AUTHOR,
-    aliases: ["unblock"],
     countDown: 3,
     role: 2,
     description: { en: "Real WhatsApp block/unblock" },
