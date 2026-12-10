@@ -45,12 +45,12 @@ function safeFileName(value) {
 }
 
 function normalizeInstallCode(value) {
-  let code = String(value || "").replace(/^\\uFEFF/, "").trim();
+  let code = String(value || "").replace(/^\uFEFF/, "").trim();
 
   // Accept pasted JavaScript with or without Markdown code fences.
   code = code
-    .replace(/^\`\`\`(?:javascript|js|mjs|node)?[ \\t]*\\r?\\n/i, "")
-    .replace(/\\r?\\n\`\`\`[ \\t]*$/, "")
+    .replace(/^\x60{3}(?:javascript|js|mjs|node)?[ \t]*\r?\n/i, "")
+    .replace(/\r?\n\x60{3}[ \t]*$/, "")
     .trim();
 
   return code;
