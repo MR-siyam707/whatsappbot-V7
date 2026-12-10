@@ -8,7 +8,7 @@ import {
 } from "../../core/accessControl.js";
 
 function displayName(identities, savedName = "") {
-  if (savedName) return savedName;
+  if (savedName && !/^\\d+$/.test(savedName)) return savedName;
   const cache = globalThis.whatsappContactNames;
   if (cache instanceof Map) {
     for (const identity of identities) {
@@ -20,7 +20,7 @@ function displayName(identities, savedName = "") {
   }
   const phone = identities.find(id => id.endsWith("@s.whatsapp.net"));
   const lid = identities.find(id => id.endsWith("@lid"));
-  return (phone || lid || identities[0] || "Unknown").split("@")[0];
+  return savedName || (phone || lid || identities[0] || "Unknown").split("@")[0];
 }
 
 function formatEntry(entry, index) {
