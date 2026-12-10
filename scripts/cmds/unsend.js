@@ -48,7 +48,7 @@ function normalizeJid(value = "") {
   return String(value)
     .trim()
     .toLowerCase()
-    .split(":")[0];
+    .replace(/:\d+(?=@)/, "");
 }
 
 function getBotJid(sock) {
@@ -64,7 +64,7 @@ async function deleteQuotedBotMessage({ sock, message, jid }) {
 
   const botJid = getBotJid(sock);
   const isPrivateChat = !String(jid || "").endsWith("@g.us");
-  const quotedParticipant = normalizeJid(info.participant || "");
+  const quotedParticipant = normalizeJid(info.participantAlt || info.participant || "");
 
   // In groups WhatsApp includes the original sender in participant.
   // In a private chat, use fromMe:true; WhatsApp itself rejects deletion
