@@ -2,7 +2,9 @@
 
 import os from "node:os";
 import axios from "axios";
-import { GIFEncoder, quantize, applyPalette } from "gifenc";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import ffmpegPath from "ffmpeg-static";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { AUTHOR, CONFIG, MAIN_SETTINGS } from "../../config.js";
 import { registerCanvasFonts, getCanvasFont } from "../../core/canvasFonts.js";
@@ -77,29 +79,61 @@ function plainOwnerName(value) {
   }).join("");
 }
 
-async function createAnimatedInfoGif(data, profile) {
+async function createAnimatedInfoVideo(data, profile) {
   const width = 1500;
   const height = 1050;
   const frameCount = 12;
-  const encoder = GIFEncoder();
-  let palette = null;
 
-  for (let frame = 0; frame < frameCount; frame++) {
-    const phase = frame / frameCount;
-    const canvas = drawInfoCard(data, profile, phase);
-    const rgba = canvas.getContext("2d").getImageData(0, 0, width, height).data;
-    if (!palette) palette = quantize(rgba, 256);
-    const indexed = applyPalette(rgba, palette);
-    encoder.writeFrame(indexed, width, height, {
-      palette,
-      delay: 110,
-      repeat: frame === 0 ? 0 : undefined,
-      dispose: 1
-    });
+  if (!ffmpegPath) {
+    throw new Error("FFmpeg binary is unavailable on this server.");
   }
 
-  encoder.finish();
-  return Buffer.from(encoder.bytes());
+  const ffmpeg = spawn(ffmpegPath, [
+    "-hide_banner",
+    "-loglevel", "error",
+    "-f", "rawvideo",
+    "-pixel_format", "rgba",
+    "-video_size", `${width}x${height}`,
+    "-framerate", "10",
+    "-i", "pipe:0",
+    "-an",
+    "-c:v", "libx264",
+    "-preset", "ultrafast",
+    "-tune", "stillimage",
+    "-crf", "24",
+    "-pix_fmt", "yuv420p",
+    "-movflags", "frag_keyframe+empty_moov",
+    "-f", "mp4",
+    "pipe:1"
+  ], { stdio: ["pipe", "pipe", "pipe"] });
+
+  const output = [];
+  let errorOutput = "";
+  ffmpeg.stdout.on("data", chunk => output.push(chunk));
+  ffmpeg.stderr.on("data", chunk => { errorOutput += chunk.toString(); });
+
+  const finished = new Promise((resolve, reject) => {
+    ffmpeg.once("error", reject);
+    ffmpeg.once("close", code => {
+      if (code === 0) resolve();
+      else reject(new Error(errorOutput.trim() || `FFmpeg exited with code ${code}`));
+    });
+  });
+
+  try {
+    for (let frame = 0; frame < frameCount; frame++) {
+      const canvas = drawInfoCard(data, profile, frame / frameCount);
+      const rgba = canvas.getContext("2d").getImageData(0, 0, width, height).data;
+      const rawFrame = Buffer.from(rgba.buffer, rgba.byteOffset, rgba.byteLength);
+      if (!ffmpeg.stdin.write(rawFrame)) await once(ffmpeg.stdin, "drain");
+    }
+    ffmpeg.stdin.end();
+    await finished;
+    return Buffer.concat(output);
+  } catch (error) {
+    ffmpeg.kill("SIGKILL");
+    throw error;
+  }
 }
 
 function formatBytes(bytes) {
@@ -331,13 +365,13 @@ export default {
         dateTime
       };
 
-      const image = await createAnimatedInfoGif(data, profile);
+      const animation = await createAnimatedInfoVideo(data, profile);
       await sock.sendMessage(
         jid,
         {
-          image,
-          mimetype: "image/gif",
-          fileName: "upinfo.gif",
+          video: animation,
+          mimetype: "video/mp4",
+          gifPlayback: true,
           caption:
             "⚡ NIJHUM WHATSAPP BOT • SYSTEM INFO\n" +
             "🟢 Connection: " + data.connection + "\n" +
