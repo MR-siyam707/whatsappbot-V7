@@ -138,6 +138,38 @@ export function handleMessages(sock) {
 
         const isGroup = jid.endsWith("@g.us");
 
+        // Track recent group messages for the owner cleanup commands.
+        // Both notify (members) and append (bot's own messages) are captured.
+        if (isGroup && message.key.id) {
+          const bodyForTracker = getMessageText(message);
+          const isCleanupCommand = /^(?:[,!.]?)(?:sall|sball)(?:\\s|$)/i.test(bodyForTracker);
+          if (!isCleanupCommand) {
+            const tracker = globalThis.sallTracker instanceof Map
+              ? globalThis.sallTracker
+              : (globalThis.sallTracker = new Map());
+
+            const groupMessages = tracker.get(jid) || [];
+            if (!groupMessages.some(item => item.message_id === message.key.id)) {
+              groupMessages.push({
+                message_id: message.key.id,
+                key: {
+                  remoteJid: message.key.remoteJid,
+                  fromMe: Boolean(message.key.fromMe),
+                  id: message.key.id,
+                  ...(message.key.participant ? { participant: message.key.participant } : {}),
+                  ...(message.key.participantAlt ? { participantAlt: message.key.participantAlt } : {})
+                },
+                fromMe: Boolean(message.key.fromMe)
+              });
+            }
+
+            if (groupMessages.length > 250) {
+              groupMessages.splice(0, groupMessages.length - 250);
+            }
+            tracker.set(jid, groupMessages);
+          }
+        }
+
         const rawSenderJid = getSender(message, isGroup);
 
         const senderAltJid = isGroup
