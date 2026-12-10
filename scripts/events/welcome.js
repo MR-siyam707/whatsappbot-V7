@@ -422,11 +422,34 @@ async function sendMemberWelcome({ sock, groupJid, participant, groupName, membe
     media = await createWelcomeMedia(data, "image");
   }
 
+  // WhatsApp GIFs are sent as MP4 video messages with gifPlayback enabled.
+  // Sending an MP4 buffer under the "image" key makes Baileys reject the media,
+  // after which the event handler can only deliver its text fallback.
+  if (media.animated && media.mimetype === "video/mp4") {
+    try {
+      await sock.sendMessage(groupJid, {
+        video: media.buffer,
+        mimetype: "video/mp4",
+        gifPlayback: true,
+        caption,
+        mentions: [participant]
+      });
+      console.info("[WELCOME] Animated welcome GIF-style video sent:", participant);
+      return;
+    } catch (animatedError) {
+      console.error("[WELCOME] Animated media send failed; falling back to welcome image:", animatedError.message);
+      // Keep the welcome card visible even if WhatsApp rejects the animated MP4.
+      media = await createWelcomeMedia(data, "image");
+    }
+  }
+
   await sock.sendMessage(groupJid, {
     image: media.buffer,
+    mimetype: "image/png",
     caption,
     mentions: [participant]
   });
+  console.info("[WELCOME] Welcome image sent:", participant);
 }
 
 export default {
