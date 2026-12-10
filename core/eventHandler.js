@@ -147,7 +147,7 @@ export function attachEvents(sock) {
             : (message?.key?.remoteJidAlt || remoteJid);
           const alternate = group
             ? (message?.key?.participantAlt || message?.participantAlt || "")
-            : (message?.key?.remoteJidAlt || "");
+            : (message?.key?.remoteJid || "");
           if (await isAccessAllowed(sender, alternate)) {
             allowedMessages.push(message);
           }
@@ -159,7 +159,7 @@ export function attachEvents(sock) {
         for (const update of data) {
           const key = update?.reaction?.key || {};
           const sender = key.participant || key.remoteJidAlt || key.remoteJid || "";
-          const alternate = key.participantAlt || key.remoteJidAlt || "";
+          const alternate = key.participantAlt || key.remoteJid || "";
           if (await isAccessAllowed(sender, alternate)) {
             allowedUpdates.push(update);
           }
