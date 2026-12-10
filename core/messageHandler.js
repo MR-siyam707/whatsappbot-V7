@@ -111,6 +111,8 @@ export function handleMessages(sock) {
           reactionKey.remoteJid
         ].filter(Boolean);
 
+        if (!(await isAccessAllowed(...reactorJid))) continue;
+
         await confirmPendingInstall(
           update.key?.id,
           reactorJid,
