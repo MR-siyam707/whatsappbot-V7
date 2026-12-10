@@ -3,6 +3,7 @@
 import { CONFIG, isOwner } from "../config.js";
 import { handleCommand } from "./commandHandler.js";
 import { createLogger } from "../system/logger.js";
+import { handleFileInstallReaction } from "./fileInstaller.js";
 
 const logger = createLogger();
 
@@ -103,6 +104,16 @@ export function handleMessages(sock) {
     for (const message of messages || []) {
       try {
         if (!message?.message || !message.key) continue;
+
+        const incomingContent = unwrapMessage(message.message);
+        if (incomingContent?.reactionMessage) {
+          await handleFileInstallReaction({
+            sock,
+            message,
+            reaction: incomingContent.reactionMessage
+          });
+          continue;
+        }
 
         const jid = message.key.remoteJid;
 
