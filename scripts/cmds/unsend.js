@@ -43,7 +43,7 @@ function getQuotedContext(message) {
 }
 
 function normalizeJid(value = "") {
-  return String(value).trim().toLowerCase().replace(/:\\d+(?=@)/, "");
+  return String(value).trim().toLowerCase().replace(/:[0-9]+(?=@)/, "");
 }
 
 function getBotIdentities(sock) {
