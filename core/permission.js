@@ -1,6 +1,5 @@
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 
-import fs from "fs-extra";
 import {
   CONFIG,
   isOwner,
@@ -9,7 +8,7 @@ import {
   normalizeWhatsAppId,
   getConfiguredRole
 } from "../config.js";
-import { isOperator } from "./accessControl.js";
+import { isOperator, readWhitelist } from "./accessControl.js";
 
 import { COMMAND_CONFIG } from "../configCommands.js";
 import { getOrFetchGroupMetadata } from "./groupMetadataCache.js";
@@ -39,33 +38,6 @@ function roleNumber(value) {
   };
 
   return roles[normalize(value)] ?? -1;
-}
-
-async function getWhitelist() {
-  const file = CONFIG.DATABASE.WHITELIST_FILE;
-
-  try {
-    if (!(await fs.pathExists(file))) {
-      return {
-        enabled: false,
-        ids: [...CONFIG.WHITELIST_IDS]
-      };
-    }
-
-    const data = await fs.readJson(file);
-
-    return {
-      enabled: Boolean(data.enabled),
-      ids: Array.isArray(data.ids)
-        ? data.ids.map(normalizeWhatsAppId).filter(Boolean)
-        : [...CONFIG.WHITELIST_IDS]
-    };
-  } catch {
-    return {
-      enabled: false,
-      ids: [...CONFIG.WHITELIST_IDS]
-    };
-  }
 }
 
 function sameIdentity(first, second) {
