@@ -1,6 +1,6 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 
-const LOCKED_AUTHOR_1 = "𝆠፝𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍";
+import { AUTHOR } from "../../config.js";
 
 const userLastSelection = new Map();
 
@@ -349,7 +349,7 @@ export default {
         name: "uid",
         aliases: ["uid2", "ইউআইডি", "useid"],
         version: "8.0",
-        author: LOCKED_AUTHOR_1,
+        author: AUTHOR,
         countDown: 5,
         role: 0,
         description: "Get WhatsApp user ID card with two unique designs",
