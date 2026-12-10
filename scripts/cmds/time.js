@@ -22,7 +22,8 @@ function getDhakaParts(date) {
     hour: "2-digit",
     hourCycle: "h12",
     minute: "2-digit",
-    second: "2-digit"
+    second: "2-digit",
+    dayPeriod: "short"
   }).formatToParts(date);
   const get = type => parts.find(part => part.type === type)?.value;
   return {
@@ -138,26 +139,35 @@ function drawCalendarFrame(data, avatar, phase) {
   roundRect(ctx, 45, 45, WIDTH - 90, HEIGHT - 90, 30, false, true);
   ctx.restore();
 
-  // Small circular profile photo with rotating neon ring.
+  // Larger circular profile photo with five smooth, softly glowing color segments.
   const avX = 126;
   const avY = 166;
-  const avR = 48;
+  const avR = 66;
+  const ringRadius = avR + 15;
+  const ringColors = ["#39E6FF", "#7C83FF", "#C77DFF", "#FF75B8", "#58F0C4"];
+
   ctx.save();
   ctx.beginPath();
-  ctx.arc(avX, avY, avR + 12, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(0,255,204,0.28)";
-  ctx.lineWidth = 5;
+  ctx.arc(avX, avY, ringRadius, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(220,245,255,0.16)";
+  ctx.lineWidth = 11;
   ctx.stroke();
-  for (let ring = 0; ring < 3; ring++) {
-    const start = phase * Math.PI * 2 + ring * Math.PI * 2 / 3;
+
+  ringColors.forEach((color, index) => {
+    const segmentLength = 0.86;
+    const rotation = phase * Math.PI * 2;
+    const startAngle = rotation + index * (Math.PI * 2 / ringColors.length);
+    const lightPulse = 0.72 + 0.28 * Math.sin(phase * Math.PI * 2 + index * 0.9);
     ctx.beginPath();
-    ctx.arc(avX, avY, avR + 8 + ring * 4, start, start + Math.PI * 0.72);
-    ctx.strokeStyle = ["#ff0055", "#00ffcc", "#ffff00"][ring];
-    ctx.lineWidth = 5;
-    ctx.shadowColor = ctx.strokeStyle;
-    ctx.shadowBlur = 18 + pulse * 20;
+    ctx.arc(avX, avY, ringRadius, startAngle, startAngle + segmentLength);
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = lightPulse;
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 10 + lightPulse * 9;
     ctx.stroke();
-  }
+  });
   ctx.restore();
 
   ctx.save();
