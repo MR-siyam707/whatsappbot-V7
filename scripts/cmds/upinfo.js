@@ -151,8 +151,8 @@ function drawInfoCard(data, profile) {
 
   glassPanel(ctx, 940, 690, 500, 245, "#bd79ff");
   text(ctx, data.botName, 1190, 750, 34, "#ffffff", true, "center", 430);
-  text(ctx, "OWNER  •  " + data.owner, 1190, 810, 25, "#d9c2ff", true, "center", 430);
-  text(ctx, "BOT NUMBER  •  " + data.botNumber, 1190, 860, 22, "#ffffff", false, "center", 430);
+  text(ctx, "OWNER  •  " + data.owner, 1190, 810, 29, "#ffffff", true, "center", 440);
+  text(ctx, "BOT NUMBER  •  " + data.botNumber, 1190, 860, 23, "#ffffff", true, "center", 440);
   text(ctx, "PREFIX  •  " + data.prefix, 1190, 902, 23, "#69f3ff", true, "center");
 
   const cards = [
@@ -168,7 +168,7 @@ function drawInfoCard(data, profile) {
     glassPanel(ctx, card.x, card.y, card.w, card.h, card.color);
     text(ctx, card.title, card.x + 28, card.y + 48, 27, card.color, true);
     text(ctx, card.lines[0], card.x + 28, card.y + 105, 25, "#ffffff", true, "left", card.w - 56);
-    text(ctx, card.lines[1], card.x + 28, card.y + 155, 21, "#dce7ff", false, "left", card.w - 56);
+    text(ctx, card.lines[1], card.x + 28, card.y + 155, 21, "#ffffff", true, "left", card.w - 56);
   }
 
   text(ctx, "POWERED BY SIYAM HASAN", 750, 990, 28, "#ffffff", true, "center");
@@ -207,19 +207,46 @@ export default {
       }).format(new Date());
 
       let profile = null;
+      const profileSources = [
+        "https://tmpfiles.org/dl/wjAUI54nXPhD/catbox_1796900020258.jpg"
+      ];
+
+      // If the supplied temporary image link is unavailable, use the bot's
+      // current WhatsApp profile photo as a reliable visual fallback.
       try {
-        const imageResponse = await axios.get(
-          "https://tmpfiles.org/dl/wjAUI54nXPhD/catbox_1796900020258.jpg",
-          {
-            responseType: "arraybuffer",
-            timeout: 25000,
-            maxContentLength: 12 * 1024 * 1024,
-            headers: { "User-Agent": "Mozilla/5.0" }
+        const imageResponse = await axios.get(profileSources[0], {
+          responseType: "arraybuffer",
+          timeout: 30000,
+          maxContentLength: 12 * 1024 * 1024,
+          maxBodyLength: 12 * 1024 * 1024,
+          maxRedirects: 8,
+          headers: {
+            "User-Agent": "Mozilla/5.0",
+            Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8"
           }
-        );
-        profile = await loadImage(Buffer.from(imageResponse.data));
+        });
+        const imageBuffer = Buffer.from(imageResponse.data);
+        profile = await loadImage(imageBuffer);
+        console.info("[UPINFO] Loaded custom profile image:", imageResponse.request?.res?.responseUrl || profileSources[0]);
       } catch (imageError) {
-        console.warn("[UPINFO] Profile image could not be loaded:", imageError.message);
+        console.warn("[UPINFO] Custom profile image failed; trying WhatsApp bot photo:", imageError.message);
+      }
+
+      if (!profile && sock.user?.id && typeof sock.profilePictureUrl === "function") {
+        try {
+          const botPhotoUrl = await sock.profilePictureUrl(sock.user.id, "image");
+          const imageResponse = await axios.get(botPhotoUrl, {
+            responseType: "arraybuffer",
+            timeout: 20000,
+            maxContentLength: 12 * 1024 * 1024,
+            maxBodyLength: 12 * 1024 * 1024,
+            headers: { "User-Agent": "Mozilla/5.0" }
+          });
+          profile = await loadImage(Buffer.from(imageResponse.data));
+          console.info("[UPINFO] Loaded WhatsApp bot profile photo as fallback.");
+        } catch (fallbackError) {
+          console.warn("[UPINFO] WhatsApp profile photo fallback failed:", fallbackError.message);
+        }
       }
 
       const data = {
