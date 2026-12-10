@@ -33,7 +33,6 @@ const fancyFont = (str = "") => {
 };
 
 const cleanCategory = value => String(value || "others").toLowerCase();
-const HELP_PAGES = new Map();
 
 export default {
   config: {
@@ -150,26 +149,12 @@ ${config.longDescription || "No description"}
       String(a.config.name).localeCompare(String(b.config.name))
     );
 
-    const pageSize = 20;
-    const totalPages = Math.max(1, Math.ceil(visibleCommands.length / pageSize));
-    let page = 1;
-
-    const pageKey = `${jid || "chat"}:${senderJid || "user"}`;
-    const currentPage = HELP_PAGES.get(pageKey) || 1;
-
-    if (requested === "next") page = currentPage + 1;
-    else if (requested === "back") page = currentPage - 1;
-    else if (/^\d+$/.test(requested)) page = Number(requested);
-
-    page = Math.min(Math.max(page, 1), totalPages);
-    HELP_PAGES.set(pageKey, page);
-    if (HELP_PAGES.size > 1000) {
-      HELP_PAGES.delete(HELP_PAGES.keys().next().value);
-    }
-
-    const pageCommands = visibleCommands.slice(
-      (page - 1) * pageSize,
-      page * pageSize
+    const visibleCommands = (
+      selectedCategory
+        ? uniqueCommands.filter(cmd => cleanCategory(cmd.config.category) === selectedCategory)
+        : uniqueCommands
+    ).sort((a, b) =>
+      String(a.config.name).localeCompare(String(b.config.name))
     );
 
     let msg =
@@ -179,24 +164,20 @@ ${config.longDescription || "No description"}
 
 🔧 Prefix : ${prefix}
 📊 Total Commands : ${visibleCommands.length}
-📄 Page : ${page}/${totalPages}
-${selectedCategory ? "📂 Category : " + selectedCategory.toUpperCase() + "\n" : ""}
+${selectedCategory ? "📂 Category : " + selectedCategory.toUpperCase() + "\\n" : ""}
 ━━━━━━━━━━━━━━━━━━
 
 `;
 
-    pageCommands.forEach((cmd, index) => {
-      const number = (page - 1) * pageSize + index + 1;
-      msg += `${String(number).padStart(2, "0")}. ➥ ${fancyFont(cmd.config.name)}\n`;
+    visibleCommands.forEach((cmd, index) => {
+      msg += `${String(index + 1).padStart(2, "0")}. ➥ ${fancyFont(cmd.config.name)}\\n`;
     });
 
     msg +=
 ` 
 ━━━━━━━━━━━━━━━━━━
-⬅️ BACK: ${prefix}help back
-➡️ NEXT: ${prefix}help next
-📌 Page সরাসরি দেখতে: ${prefix}help <1-${totalPages}>
 ✨ Details: ${prefix}help <command>
+📂 Categories: ${prefix}help categories
 ✍️ Author : 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 
 👑 OWNER INBOX:
@@ -206,9 +187,20 @@ https://wa.me/8801789138157
 গ্রুপে বট যুক্ত করতে গ্রুপের অ্যাডমিনকে বটের নম্বর দিয়ে Add করতে হবে।
 `;
 
-    const randomGif = GIF_URLS[Math.floor(Math.random() * GIF_URLS.length)];
-    msg += `\n🎞️ Menu GIF: ${randomGif}`;
+    await reply(msg);
 
-    return reply(msg);
+    // Deliver the animation as GIF-style video media instead of printing its URL.
+    const randomGif = GIF_URLS[Math.floor(Math.random() * GIF_URLS.length)];
+    try {
+      await sock.sendMessage(
+        jid,
+        { video: { url: randomGif }, gifPlayback: true, mimetype: "video/mp4" },
+        event ? { quoted: event } : {}
+      );
+    } catch (error) {
+      console.error("Help GIF send error:", error);
+    }
+
+    return;
   }
 };
