@@ -372,17 +372,29 @@ export async function loadAllCommandFiles() {
   return { success, failed };
 }
 
-export function unloadAllCommandFiles() {
-  const count = new Set(commands.values()).size;
+export function unloadAllCommandFiles(options = {}) {
+  const preserveNames = new Set(
+    (options.preserveNames || ["cmd"]).map(normalize)
+  );
+  const targets = [...new Set(commands.values())].filter(command =>
+    !preserveNames.has(normalize(command?.config?.name))
+  );
 
-  commands.clear();
-  loadedFiles.clear();
-  replySessions.clear();
+  for (const command of targets) {
+    removeCommand(command);
+  }
+
+  for (const [id, session] of replySessions.entries()) {
+    if (targets.includes(session.command)) {
+      replySessions.delete(id);
+    }
+  }
+
   cooldowns.clear();
 
-  logger.info(`Unloaded ${count} commands`);
+  logger.info(`Unloaded ${targets.length} commands`);
 
-  return count;
+  return targets.length;
 }
 
 export async function loadCommands() {
@@ -614,6 +626,13 @@ export function getCommands() {
 
 export function getCommand(name) {
   return commands.get(normalize(name)) || null;
+}
+
+export function getLoadedCommandFiles() {
+  return [...loadedFiles.entries()].map(([fileName, command]) => ({
+    fileName,
+    name: command?.config?.name || fileName
+  }));
 }
 
 export default {
