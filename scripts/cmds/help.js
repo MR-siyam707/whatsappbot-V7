@@ -97,7 +97,7 @@ export default {
     const selectedCategory = categories[requested] ? requested : null;
 
     // Single command details (category shortcuts are handled above).
-    if (args[0] && !["all", "next", "back"].includes(requested) && !/^\\d+$/.test(requested) && !selectedCategory) {
+    if (args[0] && !["all", "next", "back"].includes(requested) && !/^\d+$/.test(requested) && !selectedCategory) {
       const cmdName = requested.replace(/\.js$/i, "");
       const cmd =
         allCommands.get(cmdName) ||
@@ -159,7 +159,7 @@ ${config.longDescription || "No description"}
 
     if (requested === "next") page = currentPage + 1;
     else if (requested === "back") page = currentPage - 1;
-    else if (/^\\d+$/.test(requested)) page = Number(requested);
+    else if (/^\d+$/.test(requested)) page = Number(requested);
 
     page = Math.min(Math.max(page, 1), totalPages);
     HELP_PAGES.set(pageKey, page);
@@ -180,7 +180,7 @@ ${config.longDescription || "No description"}
 🔧 Prefix : ${prefix}
 📊 Total Commands : ${visibleCommands.length}
 📄 Page : ${page}/${totalPages}
-${selectedCategory ? "📂 Category : " + selectedCategory.toUpperCase() + "\\n" : ""}
+${selectedCategory ? "📂 Category : " + selectedCategory.toUpperCase() + "\n" : ""}
 ━━━━━━━━━━━━━━━━━━
 
 `;
