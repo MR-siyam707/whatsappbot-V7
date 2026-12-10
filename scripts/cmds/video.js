@@ -9,7 +9,7 @@ import { pipeline } from "stream/promises";
 import { AUTHOR } from "../../config.js";
 
 const VIDEO_API_BASE = "https://eryxenx.agi.bd/api/video";
-const MAX_VIDEO_BYTES = 64 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 512 * 1024 * 1024;
 
 async function searchVideo(query) {
   const response = await axios.get("https://www.youtube.com/results", {
@@ -64,8 +64,8 @@ async function streamDownloadToFile(downloadUrl, filePath) {
   const response = await axios.get(downloadUrl, {
     responseType: "stream",
     timeout: 300000,
-    maxContentLength: MAX_VIDEO_BYTES,
-    maxBodyLength: MAX_VIDEO_BYTES,
+    maxContentLength: Infinity,
+    maxBodyLength: Infinity,
     headers: {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
     }
@@ -87,7 +87,7 @@ async function streamDownloadToFile(downloadUrl, filePath) {
   response.data.on("data", chunk => {
     received += chunk.length;
     if (received > MAX_VIDEO_BYTES) {
-      response.data.destroy(new Error("ভিডিওটি ৬৪ MB-এর বেশি।"));
+      response.data.destroy(new Error("ভিডিওটি ৫১২ MB-এর বেশি।"));
     }
   });
 
@@ -167,11 +167,11 @@ export default {
         "🖌️ 𝗕𝗬: 𝐒𝐈𝐘𝐀𝐌 𝐇𝐀𝐒𝐀𝐍\n" +
         "━━━━━━━━━━━━━━━━━━";
 
-      const videoBuffer = await fs.readFile(filePath);
+      const videoStream = fs.createReadStream(filePath);
       await sock.sendMessage(
         jid,
         {
-          video: videoBuffer,
+          video: videoStream,
           mimetype: "video/mp4",
           caption,
           fileName: "video.mp4"
