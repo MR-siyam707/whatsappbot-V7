@@ -248,7 +248,7 @@ export async function installFileFromWhatsApp(context) {
   if (!document) {
     return reply(
       "📎 একটি .js ফাইল Document হিসেবে পাঠাও এবং Caption দাও:\n" +
-      "`.fileinstall filename.js cmd`\n\n" +
+      "`,fileinstall filename.js cmd`\n\n" +
       "Event-এর জন্য শেষের অংশে `event` লিখবে।"
     );
   }
