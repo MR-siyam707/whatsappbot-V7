@@ -58,6 +58,68 @@ function displayNumber(jid) {
   return String(jid || "").split("@")[0].split(":")[0] || "Unknown";
 }
 
+function normalizeJid(jid) {
+  return String(jid || "").trim().toLowerCase().replace(/:[0-9]+(?=@)/, "");
+}
+
+async function resolveTargetName(sock, targetJid, senderJid, pushName, metadata) {
+  if (normalizeJid(targetJid) === normalizeJid(senderJid) && pushName) {
+    return String(pushName).trim();
+  }
+
+  const aliases = new Set([normalizeJid(targetJid)]);
+  try {
+    if (String(targetJid).endsWith("@lid")) {
+      const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(targetJid);
+      if (pn) aliases.add(normalizeJid(pn));
+    } else if (String(targetJid).endsWith("@s.whatsapp.net")) {
+      const lid = await sock.signalRepository?.lidMapping?.getLIDForPN?.(targetJid);
+      if (lid) aliases.add(normalizeJid(lid));
+    }
+  } catch {}
+
+  const cache = globalThis.whatsappContactNames;
+  if (cache instanceof Map) {
+    for (const alias of aliases) {
+      const cached = cache.get(alias);
+      if (cached) return String(cached).trim();
+    }
+  }
+
+  const contactStore = sock.contacts || {};
+  for (const [key, contact] of Object.entries(contactStore)) {
+    if (aliases.has(normalizeJid(key))) {
+      const name = contact?.name || contact?.notify || contact?.verifiedName;
+      if (name) return String(name).trim();
+    }
+  }
+
+  for (const participant of metadata?.participants || []) {
+    const participantIds = [
+      participant.id, participant.lid, participant.phoneNumber
+    ].filter(Boolean);
+    let matched = participantIds.some(id => aliases.has(normalizeJid(id)));
+
+    if (!matched) {
+      for (const id of participantIds) {
+        try {
+          if (String(id).endsWith("@lid")) {
+            const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(id);
+            if (pn && aliases.has(normalizeJid(pn))) matched = true;
+          }
+        } catch {}
+      }
+    }
+
+    if (matched) {
+      const name = participant.name || participant.notify || participant.verifiedName;
+      if (name) return String(name).trim();
+    }
+  }
+
+  return "নাম পাওয়া যায়নি";
+}
+
 export default {
   config: {
     name: "sk",
@@ -80,23 +142,16 @@ export default {
       }
       if (!targetJid) targetJid = senderJid || message?.key?.participant || jid;
 
-      let targetName = targetJid === senderJid
-        ? (pushName || displayNumber(targetJid))
-        : displayNumber(targetJid);
-
+      let metadata = null;
       if (jid?.endsWith("@g.us")) {
         try {
-          const metadata = await sock.groupMetadata(jid);
-          const participant = metadata.participants?.find(item =>
-            [item.id, item.lid, item.phoneNumber].filter(Boolean).some(id =>
-              String(id).split(":")[0].toLowerCase() === String(targetJid).split(":")[0].toLowerCase()
-            )
-          );
-          if (participant?.name || participant?.notify) {
-            targetName = participant.name || participant.notify;
-          }
+          metadata = await sock.groupMetadata(jid);
         } catch {}
       }
+
+      const targetName = await resolveTargetName(
+        sock, targetJid, senderJid, pushName, metadata
+      );
 
       const report = characters[Math.floor(Math.random() * characters.length)];
       const text =
