@@ -10,7 +10,11 @@ const messageWindows = globalThis.whatsappSpamKickWindows ||
 const TIME_LIMIT = 80 * 1000;
 const MESSAGE_LIMIT = 14;
 
-function normalizeJid(value) {\n  return String(value || "").toLowerCase().replace(/:[0-9]+(?=@)/, "");\n}\n\nfunction isAdminParticipant(participant) {
+function normalizeJid(value) {
+  return String(value || "").toLowerCase().replace(/:[0-9]+(?=@)/, "");
+}
+
+function isAdminParticipant(participant) {
   return participant?.admin === "admin" || participant?.admin === "superadmin";
 }
 
