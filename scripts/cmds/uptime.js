@@ -1,5 +1,4 @@
-import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
-import fs from "node:fs";
+import { createCanvas } from "@napi-rs/canvas";
 import os from "node:os";
 import { AUTHOR } from "../../config.js";
 
