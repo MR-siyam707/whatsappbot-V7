@@ -13,14 +13,14 @@ const lastListMsg = new Map();
 
 function normalizeJid(value) {
   if (!value || typeof value !== "string") return null;
-  return value.trim().replace(/:\\d+(?=@)/, "").toLowerCase();
+  return value.trim().replace(/:\d+(?=@)/, "").toLowerCase();
 }
 
 function toWhatsAppJid(value) {
   const raw = String(value || "").trim();
   if (!raw) return null;
   if (raw.includes("@")) return normalizeJid(raw);
-  const digits = raw.replace(/\\D/g, "");
+  const digits = raw.replace(/\D/g, "");
   if (digits.length < 7 || digits.length > 15) return null;
   return `${digits}@s.whatsapp.net`;
 }
@@ -77,7 +77,7 @@ function getTargetJid({ message, mentionedJid, args }) {
     : null;
   if (mentioned) return toWhatsAppJid(mentioned);
 
-  const possible = args.find(value => /^\\+?[\\d\\s()-]+$/.test(String(value)));
+  const possible = args.find(value => /^\+?[\d\s()-]+$/.test(String(value)));
   return possible ? toWhatsAppJid(possible) : null;
 }
 
@@ -115,7 +115,7 @@ async function unblockFromList({ sock, jid, message, quotedMessageId, reply }) {
   if (!stored || stored.jid !== jid) return;
   const body = String(message?.message?.conversation ||
     message?.message?.extendedTextMessage?.text || "").trim();
-  if (!/^\\d+$/.test(body)) return;
+  if (!/^\d+$/.test(body)) return;
 
   const index = Number(body) - 1;
   if (index < 0 || index >= stored.list.length) return;
