@@ -65,8 +65,7 @@ function formatUptime(seconds) {
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor((seconds % 86400) / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${days}d ${hours}h ${minutes}m ${secs}s`;
+  return `${days} DAYS  ${hours} HOURS  ${minutes} MINUTES`;
 }
 
 function plainOwnerName(value) {
@@ -242,7 +241,7 @@ function drawInfoCard(data, profile, phase = 0) {
 
   glassPanel(ctx, 940, 690, 500, 245, "#bd79ff", phase, 8);
   text(ctx, data.botName, 1190, 750, 34, "#ffffff", true, "center", 430);
-  text(ctx, "OWNER  •  " + data.ownerPlain, 1190, 810, 29, "#ffffff", false, "center", 440);
+  text(ctx, "OWNER  •  " + data.ownerPlain, 1190, 810, 29, "#ffffff", true, "center", 440);
   text(ctx, "BOT NUMBER  •  " + data.botNumber, 1190, 860, 23, "#ffffff", true, "center", 440);
   text(ctx, "PREFIX  •  " + data.prefix, 1190, 902, 23, "#69f3ff", true, "center");
 
@@ -371,14 +370,7 @@ export default {
         {
           video: animation,
           mimetype: "video/mp4",
-          gifPlayback: true,
-          caption:
-            "⚡ NIJHUM WHATSAPP BOT • SYSTEM INFO\n" +
-            "🟢 Connection: " + data.connection + "\n" +
-            "⏱️ Uptime: " + data.uptime + "\n" +
-            "🧠 RAM (RSS): " + data.rss + "\n" +
-            "⚙️ Node.js: " + data.node + "\n" +
-            "👑 Owner: " + data.owner
+          gifPlayback: true
         },
         { quoted: message }
       );
