@@ -54,11 +54,11 @@ function buildPage(commands, page, total, prefix, category = "") {
 📊 Total Commands : ${total}
 📃 This List : ${commands.length}
 📑 Page : ${page + 1}/${totalPages}
-${category ? "📂 Category : " + category.toUpperCase() + "\\n" : ""}━━━━━━━━━━━━━━━━━━
+${category ? "📂 Category : " + category.toUpperCase() + "\n" : ""}━━━━━━━━━━━━━━━━━━
 
 `;
   selected.forEach((cmd, index) => {
-    text += `${String(start + index + 1).padStart(3, "0")}. ➥ ${fancyFont(cmd.config.name)}\\n`;
+    text += `${String(start + index + 1).padStart(3, "0")}. ➥ ${fancyFont(cmd.config.name)}\n`;
   });
   text +=
 ` 
@@ -140,30 +140,30 @@ export default {
 
     if (requested === "about") {
       return reply(
-        "🤖 RJ-SIYAM WHATSAPP BOT\\n\\n" +
-        "📦 Version: 5.0.0\\n✍️ Author: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦\\n" +
-        "⚙️ Command system: Active\\n\\n📚 সব কমান্ড দেখতে " + prefix + "help লিখো।"
+        "🤖 RJ-SIYAM WHATSAPP BOT\n\n" +
+        "📦 Version: 5.0.0\n✍️ Author: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦\n" +
+        "⚙️ Command system: Active\n\n📚 সব কমান্ড দেখতে " + prefix + "help লিখো।"
       );
     }
 
     if (requested === "categories") {
       const categoryText = Object.keys(categories).sort().map(category =>
-        `${CATEGORY_EMOJIS[category] || "📁"} ${category} — ${categories[category].length} commands\\n   ${prefix}help ${category}`
-      ).join("\\n\\n");
-      return reply("📂 COMMAND CATEGORIES\\n\\n" + categoryText + "\\n\\nযে Category দেখতে চাও, উপরের কমান্ডটি পাঠাও।");
+        `${CATEGORY_EMOJIS[category] || "📁"} ${category} — ${categories[category].length} commands\n   ${prefix}help ${category}`
+      ).join("\n\n");
+      return reply("📂 COMMAND CATEGORIES\n\n" + categoryText + "\n\nযে Category দেখতে চাও, উপরের কমান্ডটি পাঠাও।");
     }
 
     const selectedCategory = categories[requested] ? requested : null;
     if (args[0] && !["all", "next", "back"].includes(requested) &&
-        !/^\\d+$/.test(requested) && !selectedCategory) {
-      const cmdName = requested.replace(/\\.js$/i, "");
+        !/^\d+$/.test(requested) && !selectedCategory) {
+      const cmdName = requested.replace(/\.js$/i, "");
       const cmd = allCommands.get(cmdName) || uniqueCommands.find(c =>
         c.config.aliases?.some(alias => String(alias).toLowerCase() === cmdName)
       );
-      if (!cmd) return reply(`❌ ${fancyFont(`Command '${cmdName}' not found!`)}\\n➤ Try ${prefix}help to see full list`);
+      if (!cmd) return reply(`❌ ${fancyFont(`Command '${cmdName}' not found!`)}\n➤ Try ${prefix}help to see full list`);
 
       const config = cmd.config;
-      const usage = config.usage || config.guide?.replace(/\\{pn\\}/g, `${prefix}${config.name}`) || `${prefix}${config.name}`;
+      const usage = config.usage || config.guide?.replace(/\{pn\}/g, `${prefix}${config.name}`) || `${prefix}${config.name}`;
       return reply(
 `┏━━━━━━━━━━━━━━━━━━┓
        🧩 𝐂𝐌𝐃 𝐈𝐍𝐅𝐎
