@@ -14,7 +14,7 @@ export const MAIN_SETTINGS = Object.freeze({
 bot_name: "RJ-siyam whatsapp-botV5",
 
 "⚝─⭒ 𝚋𝚘𝚝 𝚗𝚞𝚖𝚋𝚎𝚛 ⭒─⚝": "",
-bot_number: process.env.BOT_PHONE_NUMBER || "",
+bot_number: process.env.BOT_PHONE_NUMBER || "01780127593",
 
 "⚝─⭒ 𝚙𝚛𝚎𝚏𝚒𝚡 ⭒─⚝": "",
 prefix: ",",
