@@ -95,17 +95,31 @@ async function startBot() {
           authResetCount++;
 
           try {
-            const backupDir = `${CONFIG.SESSION_DIR}.rejected-${Date.now()}`;
+            // Keep rejected auth files inside the mounted session volume.
+            // WhatsApp may revoke a session, but the bot must never erase its
+            // only local copy or place the backup on ephemeral container storage.
+            const backupDir = `${CONFIG.SESSION_DIR}/.rejected-${Date.now()}`;
 
             if (await fs.pathExists(CONFIG.SESSION_DIR)) {
               await fs.ensureDir(backupDir);
-              await fs.copy(CONFIG.SESSION_DIR, backupDir, {
-                overwrite: true,
-                errorOnExist: false
-              });
-              await fs.emptyDir(CONFIG.SESSION_DIR);
+
+              const entries = await fs.readdir(CONFIG.SESSION_DIR);
+
+              for (const entry of entries) {
+                if (entry.startsWith(".rejected-")) continue;
+
+                const source = `${CONFIG.SESSION_DIR}/${entry}`;
+                const destination = `${backupDir}/${entry}`;
+
+                await fs.copy(source, destination, {
+                  overwrite: true,
+                  errorOnExist: false
+                });
+                await fs.remove(source);
+              }
+
               logger.warn(
-                `Rejected session backed up to ${backupDir}`
+                `Rejected session safely preserved inside persistent volume: ${backupDir}`
               );
             } else {
               await fs.ensureDir(CONFIG.SESSION_DIR);
