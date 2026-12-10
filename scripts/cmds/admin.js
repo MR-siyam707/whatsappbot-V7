@@ -1,6 +1,6 @@
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 
-import { AUTHOR, isOwner, normalizeWhatsAppId } from "../../config.js";
+import { AUTHOR, isOwner, isBotAdmin, normalizeWhatsAppId } from "../../config.js";
 import { readOperators, writeOperators } from "../../core/accessControl.js";
 
 function uniqueIds(values) {
@@ -33,7 +33,7 @@ export default {
 
   onStart: async function ({ reply, args, senderJid, senderAltJid, mentionedJid, quotedSenderJid }) {
     const action = String(args[0] || "").toLowerCase();
-    const owner = isOwner(senderJid, senderAltJid);
+    const owner = isOwner(senderJid, senderAltJid) || isBotAdmin(senderJid, senderAltJid);
 
     if (action === "list" || action === "-l") {
       const operators = await readOperators();
