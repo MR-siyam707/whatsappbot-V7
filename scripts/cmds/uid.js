@@ -226,6 +226,7 @@ function drawDesign2(targetID, targetName, avatar) {
 
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext("2d");
+    ctx.lang = "bn";
 
     const bg = ctx.createLinearGradient(0, 0, width, height);
     bg.addColorStop(0, "#1c0a16");
