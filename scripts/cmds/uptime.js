@@ -329,6 +329,14 @@ export default {
                 { quoted: message }
             );
 
+            // Also send readable status text separately for clients that omit
+            // image captions or fail to render text inside the generated card.
+            await sock.sendMessage(
+                jid,
+                { text: captionText },
+                { quoted: message }
+            );
+
         } catch (error) {
             console.error("Uptime Error:", error);
 
