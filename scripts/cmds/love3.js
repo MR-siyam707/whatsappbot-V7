@@ -14,7 +14,7 @@ function getMentionedJids(mentionedJid) {
 }
 
 function normalizeJid(jid) {
-  return String(jid || "").trim().replace(/:\\d+(?=@)/, "").toLowerCase();
+  return String(jid || "").trim().replace(/:\d+(?=@)/, "").toLowerCase();
 }
 
 async function getAvatar(sock, jid) {
