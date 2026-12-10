@@ -175,6 +175,12 @@ export async function connectToWhatsApp() {
       try {
         const code = await requestPairing(sock);
 
+        // A code returned after the socket has closed is already unusable.
+        if (connectionClosed) {
+          logger.warn("Pairing request completed after disconnect; discarding that code.");
+          return;
+        }
+
         if (!code) {
           logger.error(
             "Pairing code was not returned. Check the configured phone number and WhatsApp connection, then restart to request a new code."
