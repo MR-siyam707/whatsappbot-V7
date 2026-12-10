@@ -38,9 +38,7 @@ export default {
     guide: "tag"
   },
 
-  onStart: async function ({ reply }) {
-    return reply("এই কমান্ডটি গ্রুপে শুধু tag লিখলে স্বয়ংক্রিয়ভাবে কাজ করবে।");
-  },
+  onStart: async function () {},
 
   onChat: async function ({ sock, message, jid, body, isGroup, reply }) {
     if (!isGroup || String(body || "").toLowerCase().trim() !== "tag") return;
