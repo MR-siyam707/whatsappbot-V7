@@ -1,4 +1,3 @@
-
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 
 import fs from "fs-extra";
@@ -116,56 +115,21 @@ export async function connectToWhatsApp() {
     logger.warn(
       "Existing registered session found. Checking WhatsApp authentication."
     );
-
-    return sock;
   }
 
+  let connectionClosed = false;
   let pairingStarted = false;
 
-  sock.ev.on("connection.update", async update => {
-    const { connection, qr, lastDisconnect } = update;
-
-    // Request pairing code only once for this socket.
-    if (
-      qr &&
-      !pairingStarted &&
-      !state.creds.registered
-    ) {
-      pairingStarted = true;
-
-      try {
-        logger.info(
-          `Requesting pairing code for ${CONFIG.BOT_PHONE_NUMBER}`
-        );
-
-        const code = await requestPairing(sock);
-
-        if (!code) {
-          logger.error(
-            "Pairing code request returned no code."
-          );
-          pairingStarted = false;
-          return;
-        }
-
-        logger.success("PAIRING CODE GENERATED");
-        logger.info(`CODE: ${code}`);
-
-      } catch (error) {
-        pairingStarted = false;
-
-        logger.error(
-          "Pairing code request failed:",
-          error
-        );
-      }
-    }
+  sock.ev.on("connection.update", update => {
+    const { connection, lastDisconnect } = update;
 
     if (connection === "open") {
       logger.success("WhatsApp connected successfully.");
     }
 
     if (connection === "close") {
+      connectionClosed = true;
+
       const statusCode =
         lastDisconnect?.error?.output?.statusCode;
 
@@ -183,15 +147,52 @@ export async function connectToWhatsApp() {
 
       if (statusCode === 408) {
         logger.warn(
-          "WhatsApp connection timed out. Check network stability and WhatsApp Web version."
+          "WhatsApp connection timed out. Check outbound network stability and retry with a fresh pairing code."
         );
       }
     }
   });
 
-  logger.info(
-    "Waiting for WhatsApp QR event before requesting pairing code..."
-  );
+  // Pairing-code requests are scheduled after socket initialization.
+  // Do not depend on the QR event: it can be delayed or absent on some
+  // WhatsApp Web/Baileys handshakes.
+  if (!state.creds.registered) {
+    logger.info(
+      `Waiting briefly before requesting a pairing code for ${CONFIG.BOT_PHONE_NUMBER}...`
+    );
+
+    setTimeout(async () => {
+      if (
+        connectionClosed ||
+        pairingStarted ||
+        state.creds.registered
+      ) {
+        return;
+      }
+
+      pairingStarted = true;
+
+      try {
+        const code = await requestPairing(sock);
+
+        if (!code) {
+          logger.error(
+            "Pairing code was not returned. Check the configured phone number and WhatsApp connection, then restart to request a new code."
+          );
+          return;
+        }
+
+        logger.success("PAIRING CODE GENERATED");
+        logger.info(`CODE: ${code}`);
+        logger.warn(
+          "Enter this current code promptly in WhatsApp > Linked devices > Link a device > Link with phone number instead, on the exact phone number configured above."
+        );
+      } catch (error) {
+        pairingStarted = false;
+        logger.error("Pairing code request failed:", error);
+      }
+    }, 5000);
+  }
 
   return sock;
 }
