@@ -1,12 +1,12 @@
 // AUTHOR: 𝐑𝐉 𝐬𝐢𝐲𝐚𝐦
 
 import moment from "moment-timezone";
-import { AUTHOR, normalizeWhatsAppId } from "../../config.js";
-import { readWhitelist, writeWhitelist } from "../../core/accessControl.js";
-
-function normalizeTarget(value) {
-  return normalizeWhatsAppId(value);
-}
+import { AUTHOR, isOwner, isBotAdmin, normalizeWhatsAppId } from "../../config.js";
+import {
+  readWhitelist,
+  writeWhitelist,
+  resolveWhatsAppIdentities
+} from "../../core/accessControl.js";
 
 function displayName(jid) {
   const cache = globalThis.whatsappContactNames;
@@ -23,78 +23,93 @@ export default {
   config: {
     name: "whitelist",
     aliases: ["wl"],
-    version: "2.0",
+    version: "2.1",
     author: AUTHOR,
     countDown: 5,
-    role: 2,
+    role: 0,
     description: "Manage whitelist IDs and whitelist mode",
     category: "owner",
-    guide: "{pn} add <uid | @tag | reply>\n{pn} remove <uid | @tag | reply>\n{pn} list\n{pn} on / off"
+    guide: "{pn} add <uid | @tag | reply>\\n{pn} remove <uid | @tag | reply>\\n{pn} list\\n{pn} on / off"
   },
 
-  onStart: async function ({ reply, args, mentionedJid, quotedSenderJid }) {
+  onStart: async function ({
+    reply,
+    args,
+    mentionedJid,
+    quotedSenderJid,
+    senderJid,
+    senderAltJid,
+    sock,
+    jid,
+    isGroup
+  }) {
     const action = String(args[0] || "").toLowerCase();
+    const manager = isOwner(senderJid, senderAltJid) ||
+      isBotAdmin(senderJid, senderAltJid);
+
+    if (!manager) {
+      return reply("⛔ শুধু Bot Admin / Owner Whitelist পরিচালনা করতে পারবেন।");
+    }
+
     const whitelist = await readWhitelist();
 
     if (action === "add" || action === "-a") {
       let targets = [];
       if (Array.isArray(mentionedJid) && mentionedJid.length) targets = mentionedJid;
       else if (quotedSenderJid) targets = [quotedSenderJid];
-      else targets = args.slice(1).filter(value => /^\d{5,20}$/.test(value) || value.includes("@"));
+      else targets = args.slice(1).filter(value =>
+        /^\\d{5,20}$/.test(value) || value.includes("@")
+      );
 
-      targets = [...new Set(targets.map(normalizeTarget).filter(Boolean))];
-      if (!targets.length) return reply("» ⚠️ UID দিন, কাউকে Tag করুন অথবা তার মেসেজে Reply দিন।");
-
-      const added = [];
-      const exists = [];
-      for (const uid of targets) {
-        if (whitelist.ids.includes(uid)) exists.push(uid);
-        else {
-          whitelist.ids.push(uid);
-          added.push(uid);
-        }
+      if (!targets.length) {
+        return reply("» ⚠️ UID দিন, কাউকে Tag করুন অথবা তার মেসেজে Reply দিন।");
       }
+
+      const resolved = [];
+      for (const target of targets) {
+        resolved.push(...await resolveWhatsAppIdentities(sock, jid, isGroup, target));
+      }
+
+      const ids = [...new Set(resolved.map(normalizeWhatsAppId).filter(Boolean))];
+      const added = ids.filter(uid => !whitelist.ids.includes(uid));
+      whitelist.ids = [...new Set([...whitelist.ids, ...ids])];
       await writeWhitelist(whitelist);
 
-      const lines = [
-        ...added.map(uid => `✅ ${displayName(uid)} (${uid})`),
-        ...exists.map(uid => `⚠️ ${displayName(uid)} (${uid}) — Already Whitelisted`)
-      ];
-      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n───────────────\n» ✅ 𝐀𝐝𝐝𝐞𝐝 / 𝐀𝐥𝐫𝐞𝐚𝐝𝐲:\n${lines.join("\n")}\n───────────────\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
+      const lines = added.map(uid => `✅ ${displayName(uid)} (${uid})`);
+      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\\n───────────────\\n» ✅ 𝐀𝐝𝐝𝐞𝐝:\\n${lines.join("\\n") || "» এই UID আগে থেকেই Whitelist-এ আছে।"}\\n───────────────\\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
     }
 
     if (action === "remove" || action === "-r") {
       let targets = [];
       if (Array.isArray(mentionedJid) && mentionedJid.length) targets = mentionedJid;
       else if (quotedSenderJid) targets = [quotedSenderJid];
-      else targets = args.slice(1).filter(value => /^\d{5,20}$/.test(value) || value.includes("@"));
+      else targets = args.slice(1).filter(value =>
+        /^\\d{5,20}$/.test(value) || value.includes("@")
+      );
 
-      targets = [...new Set(targets.map(normalizeTarget).filter(Boolean))];
-      if (!targets.length) return reply("» ⚠️ UID দিন, কাউকে Tag করুন অথবা তার মেসেজে Reply দিন।");
-
-      const removed = [];
-      const missing = [];
-      for (const uid of targets) {
-        const index = whitelist.ids.indexOf(uid);
-        if (index >= 0) {
-          whitelist.ids.splice(index, 1);
-          removed.push(uid);
-        } else missing.push(uid);
+      if (!targets.length) {
+        return reply("» ⚠️ UID দিন, কাউকে Tag করুন অথবা তার মেসেজে Reply দিন।");
       }
+
+      const resolved = [];
+      for (const target of targets) {
+        resolved.push(...await resolveWhatsAppIdentities(sock, jid, isGroup, target));
+      }
+
+      const ids = [...new Set(resolved.map(normalizeWhatsAppId).filter(Boolean))];
+      const removed = ids.filter(uid => whitelist.ids.includes(uid));
+      whitelist.ids = whitelist.ids.filter(uid => !ids.includes(uid));
       await writeWhitelist(whitelist);
 
-      const lines = [
-        ...removed.map(uid => `✅ ${displayName(uid)} (${uid})`),
-        ...missing.map(uid => `⚠️ ${displayName(uid)} (${uid}) — Not Whitelisted`)
-      ];
-      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n───────────────\n» ✅ 𝐑𝐞𝐦𝐨𝐯𝐞𝐝 / 𝐍𝐨𝐭 𝐅𝐨𝐮𝐧𝐝:\n${lines.join("\n")}\n───────────────\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
+      const lines = removed.map(uid => `✅ ${displayName(uid)} (${uid})`);
+      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\\n───────────────\\n» ✅ 𝐑𝐞𝐦𝐨𝐯𝐞𝐝:\\n${lines.join("\\n") || "» এই UID Whitelist-এ পাওয়া যায়নি।"}\\n───────────────\\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
     }
 
     if (action === "list" || action === "-l") {
       const lines = whitelist.ids.map((uid, index) =>
         `• ${index + 1}. ${displayName(uid)} (${uid})`
       );
-      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\n───────────────\n» 👑 𝐖𝐡𝐢𝐭𝐞𝐋𝐢𝐬𝐭 𝐔𝐬𝐞𝐫𝐬:\n${lines.join("\n") || "» ❌ 𝗡𝗢 𝗪𝗛𝗜𝗧𝗘𝗟𝗜𝗦𝗧 𝗨𝗦𝗘𝗥𝗦"}\n───────────────\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
+      return reply(`» 👑 𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍 👑\\n───────────────\\n» 👑 𝐖𝐡𝐢𝐭𝐞𝐋𝐢𝐬𝐭 𝐔𝐬𝐞𝐫𝐬:\\n${lines.join("\\n") || "» ❌ 𝗡𝗢 𝗪𝗛𝗜𝗧𝗘𝗟𝗜𝗦𝗧 𝗨𝗦𝗘𝗥𝗦"}\\n───────────────\\n» 🧚‍♀️ ‿𝗡𝗜𝗝𝗛𝗨𝗠 𝗖𝗛𝗔𝗧𝗕𝗢𝗧`);
     }
 
     if (action === "on" || action === "off") {
