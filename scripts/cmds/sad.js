@@ -99,7 +99,7 @@ export default {
     name: "sad",
     version: "2.0.0",
     role: "USER",
-    author: "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦",
+    author: "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍",
     description: "প্রতিবার কমান্ডে আলাদা ভিডিও এবং ক্যাপশন পাঠাবে",
     category: "FUN",
     usage: "{pn}"
