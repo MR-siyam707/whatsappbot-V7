@@ -421,6 +421,9 @@ export async function loadCommands() {
   await fs.ensureDir(liveActiveDir);
   await fs.ensureDir(CONFIG.COMMAND_DIR);
   for (const file of (await fs.readdir(liveActiveDir)).filter(name => name.endsWith(".js"))) {
+    // Never let an old persisted upload replace the built-in command manager.
+    // A stale cmd.js here can resurrect the legacy raw-GitHub-URL installer.
+    if (normalize(file) === "cmd.js") continue;
     const destination = path.join(CONFIG.COMMAND_DIR, file);
     await fs.copy(path.join(liveActiveDir, file), destination, { overwrite: true });
   }
