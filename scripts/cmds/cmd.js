@@ -276,7 +276,7 @@ export default {
       "cmd unload filename.js\n" +
       "cmd unloadall\n" +
       "cmd list / status\n" +
-      "cmd install HTTPS_URL filename.js\n" +
+      "cmd install filename.js (attach .js Document)\n" +
       "cmd install filename.js CODE",
     cooldown: 5
   },
