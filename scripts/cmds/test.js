@@ -9,7 +9,7 @@ export default {
     name: "test",
     aliases: ["check", "ping"],
     version: "1.0.0",
-    author: "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦",
+    author: "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍",
     role: "USER",
     shortDescription: "Test WhatsApp bot",
     longDescription: "পরীক্ষা করে দেখবে WhatsApp Bot-এর Command System ঠিকমতো কাজ করছে কিনা।",
