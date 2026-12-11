@@ -416,6 +416,14 @@ export function unloadAllCommandFiles(options = {}) {
 }
 
 export async function loadCommands() {
+  // Restore owner-added commands from the persistent Railway session volume.
+  const liveActiveDir = path.join(CONFIG.SESSION_DIR, "live-commands", "active");
+  await fs.ensureDir(liveActiveDir);
+  await fs.ensureDir(CONFIG.COMMAND_DIR);
+  for (const file of (await fs.readdir(liveActiveDir)).filter(name => name.endsWith(".js"))) {
+    const destination = path.join(CONFIG.COMMAND_DIR, file);
+    if (!(await fs.pathExists(destination))) await fs.copy(path.join(liveActiveDir, file), destination);
+  }
   commands.clear();
   loadedFiles.clear();
   replySessions.clear();
