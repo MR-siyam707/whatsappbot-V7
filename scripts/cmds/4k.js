@@ -91,7 +91,7 @@ export default {
     name: "4k",
     aliases: ["hd", "enhance", "remini", "hdr", "8k"],
     version: "2.0.0",
-    author: "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦",
+    author: "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍",
     role: "USER",
     shortDescription: "Photo color enhancement and upscale",
     longDescription: "Enhances and enlarges a replied-to or directly attached photo.",
