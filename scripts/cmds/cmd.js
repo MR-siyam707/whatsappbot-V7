@@ -70,6 +70,19 @@ function extractInlineInstallCode(body, fileName) {
   );
 }
 
+function getDocumentMessage(event) {
+  let current = event?.message || event;
+  for (let i = 0; i < 8; i++) {
+    const next = current?.ephemeralMessage?.message ||
+      current?.viewOnceMessage?.message ||
+      current?.viewOnceMessageV2?.message ||
+      current?.documentWithCaptionMessage?.message;
+    if (!next) break;
+    current = next;
+  }
+  return current?.documentMessage || null;
+}
+
 function normalizeJid(value = "") {
   return String(value).split(":")[0].trim().toLowerCase();
 }
@@ -339,10 +352,11 @@ export default {
         let fileName = args[1];
         let code = "";
 
-        if (event?.message?.documentMessage) {
-          fileName = fileName || event.message.documentMessage.fileName;
+        const document = getDocumentMessage(event);
+        if (document) {
+          fileName = fileName || document.fileName;
           fileName = safeFileName(fileName);
-          const mime = String(event.message.documentMessage.mimetype || "").toLowerCase();
+          const mime = String(document.mimetype || "").toLowerCase();
           if (mime && !["application/javascript", "text/javascript", "application/x-javascript", "text/plain", "application/octet-stream"].includes(mime)) {
             throw new Error("শুধু JavaScript .js Document পাঠাও।");
           }
