@@ -3,7 +3,7 @@ import "dotenv/config";
 import path from "path";
 import { fileURLToPath } from "url";
 
-export const AUTHOR = "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦";
+export const AUTHOR = "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍";
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 
