@@ -118,69 +118,96 @@ async function validateSyntax(code) {
 async function installCode(fileName, code) {
   const safeName = safeFileName(fileName);
   const fullPath = path.join(CONFIG.COMMAND_DIR, safeName);
+  const liveRoot = path.join(CONFIG.SESSION_DIR, "live-commands");
+  const activeDir = path.join(liveRoot, "active");
+  const activePath = path.join(activeDir, safeName);
+  const backupDirectory = path.join(liveRoot, "backups");
 
   await fs.ensureDir(CONFIG.COMMAND_DIR);
+  await fs.ensureDir(activeDir);
+  await fs.ensureDir(backupDirectory);
   await validateSyntax(code);
 
   const existed = await fs.pathExists(fullPath);
+  const activeExisted = await fs.pathExists(activePath);
   const stagingPath = path.join(
     CONFIG.COMMAND_DIR,
     `.cmd-stage-${randomUUID()}.mjs`
   );
-
-  const backupDirectory = path.join(
-    CONFIG.DATABASE_DIR,
-    "file-installer",
-    "backups"
+  const activeStagingPath = path.join(
+    activeDir,
+    `.cmd-stage-${randomUUID()}.mjs`
   );
 
-  await fs.ensureDir(backupDirectory);
-
   const backupPath = existed
-    ? path.join(
-        backupDirectory,
-        `${Date.now()}-${randomUUID()}-${safeName}`
-      )
+    ? path.join(backupDirectory, `${Date.now()}-${randomUUID()}-${safeName}`)
     : null;
+  const activeBackupPath = activeExisted
+    ? path.join(backupDirectory, `${Date.now()}-${randomUUID()}-active-${safeName}`)
+    : null;
+
+  let targetCommitted = false;
+  let activeCommitted = false;
 
   try {
     await fs.writeFile(stagingPath, code, {
       encoding: "utf8",
       flag: "wx"
     });
+    await fs.writeFile(activeStagingPath, code, {
+      encoding: "utf8",
+      flag: "wx"
+    });
 
-    if (existed) {
-      await fs.copy(fullPath, backupPath);
-    }
+    if (existed) await fs.copy(fullPath, backupPath);
+    if (activeExisted) await fs.copy(activePath, activeBackupPath);
 
     await fs.move(stagingPath, fullPath, { overwrite: true });
+    targetCommitted = true;
+
+    await fs.move(activeStagingPath, activePath, { overwrite: true });
+    activeCommitted = true;
 
     try {
       await loadCommandFile(safeName);
     } catch (error) {
-      if (existed && backupPath && await fs.pathExists(backupPath)) {
-        await fs.copy(backupPath, fullPath, { overwrite: true });
-
-        try {
-          await loadCommandFile(safeName);
-        } catch (restoreError) {
-          throw new Error(
-            `New command failed and previous file was restored, but reload also failed: ${restoreError.message}. Original error: ${error.message}`
-          );
-        }
-      } else {
-        await fs.remove(fullPath);
-      }
-
-      throw error;
+      throw new Error(`Command load/format validation failed: ${error.message}`);
     }
 
     return safeName;
+  } catch (error) {
+    if (targetCommitted) {
+      if (existed && backupPath && await fs.pathExists(backupPath)) {
+        await fs.copy(backupPath, fullPath, { overwrite: true });
+      } else {
+        await fs.remove(fullPath);
+      }
+    }
+
+    if (activeCommitted) {
+      if (activeExisted && activeBackupPath && await fs.pathExists(activeBackupPath)) {
+        await fs.copy(activeBackupPath, activePath, { overwrite: true });
+      } else {
+        await fs.remove(activePath);
+      }
+    }
+
+    if (targetCommitted && existed) {
+      try {
+        await loadCommandFile(safeName);
+      } catch (restoreError) {
+        throw new Error(
+          `New command failed and previous file was restored, but reload also failed: ${restoreError.message}. Original error: ${error.message}`
+        );
+      }
+    }
+
+    throw error;
   } finally {
     await fs.remove(stagingPath);
+    await fs.remove(activeStagingPath);
   }
 }
-
 function getUniqueLoadedCommands() {
   return [...new Set(getCommands().values())];
 }
