@@ -2,6 +2,7 @@
 // WhatsApp command manager adapted from the Messenger cmd workflow.
 
 import fs from "fs-extra";
+import os from "os";
 import path from "path";
 import { randomUUID } from "crypto";
 import { execFileSync } from "child_process";
