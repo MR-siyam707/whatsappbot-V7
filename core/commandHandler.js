@@ -432,7 +432,20 @@ export async function loadCommands() {
   replySessions.clear();
   cooldowns.clear();
 
-  return loadAllCommandFiles();
+  const result = await loadAllCommandFiles();
+
+  // Keep the built-in command manager authoritative. A legacy or uploaded
+  // file may also register the "cmd" name/alias during the bulk load.
+  // Reload the repository-managed cmd.js last so ,cmd always uses this
+  // versioned installer instead of an older URL-only handler.
+  try {
+    await loadCommandFile("cmd.js");
+  } catch (error) {
+    logger.error("Failed to prioritize built-in cmd manager", error);
+    result.failed.push("cmd.js priority reload: " + error.message);
+  }
+
+  return result;
 }
 
 export async function handleCommand(context) {
