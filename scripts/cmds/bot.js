@@ -32,7 +32,7 @@ export default {
     name: "bot",
     aliases: ["mbot", "milonbot"],
     version: "11.0.0-wa",
-    author: "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦",
+    author: "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍",
     role: "USER",
     countDown: 0,
     description: "Bangla conversational bot",
