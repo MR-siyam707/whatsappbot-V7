@@ -3,9 +3,9 @@
 
 import fs from "fs-extra";
 import path from "path";
-import os from "os";
 import { randomUUID } from "crypto";
 import { execFileSync } from "child_process";
+import { downloadMediaMessage } from "@whiskeysockets/baileys";
 
 import { AUTHOR, CONFIG } from "../../config.js";
 import {
@@ -99,71 +99,6 @@ async function validateSyntax(code) {
   } finally {
     await fs.remove(tempDir);
   }
-}
-
-async function downloadCode(url) {
-  let parsed;
-
-  try {
-    parsed = new URL(url);
-  } catch {
-    throw new Error("Invalid URL.");
-  }
-
-  if (parsed.protocol !== "https:") {
-    throw new Error("Only HTTPS command URLs are accepted.");
-  }
-
-  const trustedHosts = new Set([
-    "raw.githubusercontent.com",
-    "github.com",
-    "pastebin.com"
-  ]);
-
-  if (!trustedHosts.has(parsed.hostname.toLowerCase())) {
-    throw new Error(
-      "Trusted raw GitHub URL দিন (raw.githubusercontent.com) অথবা সরাসরি JavaScript code দিন।"
-    );
-  }
-
-  if (parsed.hostname === "pastebin.com") {
-    parsed.pathname = parsed.pathname.replace(
-      /^\/(?!raw\/)/,
-      "/raw/"
-    );
-  }
-
-  if (parsed.hostname === "github.com") {
-    const match = parsed.pathname.match(
-      /^\/([^/]+)\/([^/]+)\/blob\/(.+)$/
-    );
-
-    if (match) {
-      parsed.hostname = "raw.githubusercontent.com";
-      parsed.pathname = `/${match[1]}/${match[2]}/${match[3]}`;
-    }
-  }
-
-  const response = await fetch(parsed.href, {
-    signal: AbortSignal.timeout(20000),
-    redirect: "error"
-  });
-
-  if (!response.ok) {
-    throw new Error(`Download failed: HTTP ${response.status}`);
-  }
-
-  const code = normalizeInstallCode(await response.text());
-
-  if (!code.trim()) {
-    throw new Error("Downloaded command code is empty.");
-  }
-
-  if (Buffer.byteLength(code, "utf8") > MAX_CODE_BYTES) {
-    throw new Error("Command file is larger than 512 KB.");
-  }
-
-  return code;
 }
 
 async function installCode(fileName, code) {
@@ -338,6 +273,8 @@ export default {
     jid,
     senderJid,
     senderAltJid,
+    event,
+    sock,
     reply
   }) {
     const action = String(args[0] || "").toLowerCase();
@@ -398,34 +335,37 @@ export default {
       }
 
       if (action === "install") {
-        if (!args[1]) {
-          return reply(format("» ⚠️ URL অথবা ফাইলের নাম দিন।"));
+        let fileName = args[1];
+        let code = "";
+
+        if (event?.message?.documentMessage) {
+          fileName = fileName || event.message.documentMessage.fileName;
+          fileName = safeFileName(fileName);
+          const mime = String(event.message.documentMessage.mimetype || "").toLowerCase();
+          if (mime && !["application/javascript", "text/javascript", "application/x-javascript", "text/plain", "application/octet-stream"].includes(mime)) {
+            throw new Error("শুধু JavaScript .js Document পাঠাও।");
+          }
+          const buffer = await downloadMediaMessage(event, "buffer", {}, {
+            reuploadRequest: sock?.updateMediaMessage
+          });
+          if (!Buffer.isBuffer(buffer) || !buffer.length) throw new Error("Document download করা যায়নি অথবা ফাইল খালি।");
+          if (buffer.length > MAX_CODE_BYTES) throw new Error("Command file 512 KB-এর বেশি।");
+          code = buffer.toString("utf8").replace(/^\\uFEFF/, "");
+        } else {
+          if (!fileName) return reply(format("» ⚠️ .js ফাইলের নাম দিন।"));
+          fileName = safeFileName(fileName);
+          code = extractInlineInstallCode(body, args[1]);
         }
 
-        let fileName;
-        let code;
-
-        if (/^https:\/\//i.test(args[1])) {
-          if (!args[2]) {
-            return reply(format("» ⚠️ ফাইলের নাম দিন।"));
-          }
-
-          fileName = safeFileName(args[2]);
-          code = await downloadCode(args[1]);
-        } else {
-          fileName = safeFileName(args[1]);
-          code = extractInlineInstallCode(body, args[1]);
-
-          if (!code) {
-            return reply(format(
-              "» ⚠️ Code দিন।\n" +
-              "» উদাহরণ: ,cmd install ill.js তারপর পরের লাইনে JavaScript code paste করুন।"
-            ));
-          }
+        if (!code.trim()) {
+          return reply(format(
+            "» ⚠️ JavaScript code পাওয়া যায়নি।\n" +
+            "» .js ফাইল Document হিসেবে পাঠিয়ে Caption দাও: ,cmd install filename.js\n" +
+            "» অথবা ,cmd install filename.js এর পরে code paste করো।"
+          ));
         }
 
         await validateSyntax(code);
-
         const fullPath = path.join(CONFIG.COMMAND_DIR, fileName);
 
         if (await fs.pathExists(fullPath)) {
@@ -438,12 +378,7 @@ export default {
           ));
 
           const messageId = prompt?.key?.id;
-
-          if (!messageId) {
-            return reply(
-              format("» ❌ Confirmation message ID পাওয়া যায়নি।")
-            );
-          }
+          if (!messageId) return reply(format("» ❌ Confirmation message ID পাওয়া যায়নি।"));
 
           if (pendingInstalls.size >= MAX_PENDING_INSTALLS) {
             const oldestId = pendingInstalls.keys().next().value;
@@ -451,22 +386,16 @@ export default {
           }
 
           pendingInstalls.set(messageId, {
-            fileName,
-            code,
-            jid,
+            fileName, code, jid,
             ownerJid: senderJid,
             ownerAltJid: senderAltJid,
             expiresAt: Date.now() + INSTALL_CONFIRMATION_TTL
           });
-
           return;
         }
 
         const installed = await installCode(fileName, code);
-
-        return reply(
-          format(`» ✅ ${installed} install ও load হয়েছে!\n» ♻️ Bot restart প্রয়োজন হয়নি।`)
-        );
+        return reply(format(`» ✅ ${installed} install ও load হয়েছে!\n» ♻️ Bot restart প্রয়োজন হয়নি।`));
       }
 
       return reply(format(
@@ -476,7 +405,7 @@ export default {
         "» cmd unload filename.js\n" +
         "» cmd unloadall\n" +
         "» cmd list / status\n" +
-        "» cmd install HTTPS_URL filename.js\n" +
+        "» cmd install filename.js (JavaScript Document attach)\n" +
         "» cmd install filename.js CODE"
       ));
     } catch (error) {
