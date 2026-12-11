@@ -422,7 +422,7 @@ export async function loadCommands() {
   await fs.ensureDir(CONFIG.COMMAND_DIR);
   for (const file of (await fs.readdir(liveActiveDir)).filter(name => name.endsWith(".js"))) {
     const destination = path.join(CONFIG.COMMAND_DIR, file);
-    if (!(await fs.pathExists(destination))) await fs.copy(path.join(liveActiveDir, file), destination);
+    await fs.copy(path.join(liveActiveDir, file), destination, { overwrite: true });
   }
   commands.clear();
   loadedFiles.clear();
