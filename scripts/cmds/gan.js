@@ -39,7 +39,7 @@ export default {
     name: "gan",
     version: "2.0.0",
     role: "USER",
-    author: "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦",
+    author: "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍",
     shortDescription: "Play a random song",
     longDescription: "Sends a random MP3 audio or MP4 music video from the original media list.",
     category: "MEDIA",
