@@ -276,19 +276,6 @@ export async function confirmPendingInstall(
       pending.code
     );
 
-    // Remove the replacement-confirmation prompt after the new command installs.
-    try {
-      await sock.sendMessage(pending.jid, {
-        delete: {
-          remoteJid: pending.jid,
-          fromMe: true,
-          id: messageId
-        }
-      });
-    } catch (deleteError) {
-      console.warn("CMD MANAGER: Could not delete confirmation prompt:", deleteError);
-    }
-
     await sock.sendMessage(pending.jid, {
       text: format(`» ✅ ${fileName} সফলভাবে install ও load হয়েছে!\n» ♻️ Restart প্রয়োজন হয়নি।`)
     });
