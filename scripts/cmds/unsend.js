@@ -105,7 +105,7 @@ export default {
     name: "unsend",
     aliases: ["u", "uns", "r"],
     version: "1.7.0",
-    author: "𝐑𝐉 𝐬𝐢𝐲𝐚𝐦",
+    author: "𝐒𝐈𝐘𝐀𝐌-𝐇𝐀𝐒𝐀𝐍",
     countDown: 2,
     role: 0,
     shortDescription: { en: "Delete a replied message", bn: "রিপ্লাই করা মেসেজ ডিলিট করুন" },
