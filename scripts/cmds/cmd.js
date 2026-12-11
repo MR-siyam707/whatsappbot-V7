@@ -365,7 +365,7 @@ export default {
           });
           if (!Buffer.isBuffer(buffer) || !buffer.length) throw new Error("Document download করা যায়নি অথবা ফাইল খালি।");
           if (buffer.length > MAX_CODE_BYTES) throw new Error("Command file 512 KB-এর বেশি।");
-          code = buffer.toString("utf8").replace(/^\\uFEFF/, "");
+          code = buffer.toString("utf8").replace(/^\uFEFF/, "");
         } else {
           if (!fileName) return reply(format("» ⚠️ .js ফাইলের নাম দিন।"));
           fileName = safeFileName(fileName);
